@@ -1,14 +1,10 @@
-// E-com.casa — XPayments payment configuration (SERVER ONLY)
-// Exact names for the XPayments Stripe-compatible LIVE contract.
+// E-com.casa — XPAY Expert payment configuration (SERVER ONLY)
+// Exact names for the XPAY Expert Stripe-compatible LIVE S2S contract.
 // Secrets are server-only and are never returned to the browser.
-// Merchant webhooks use the configured secret or a temporary server-only
-// fallback. Pending orders are also reconciled by authenticated
-// server-to-server PaymentIntent retrieval.
+// Pending orders are also reconciled by authenticated server-to-server
+// PaymentIntent retrieval when webhooks are delayed.
 
 import 'server-only';
-
-// Temporary fallback until the merchant webhook secret is configured in production.
-const TEMPORARY_XPAYMENTS_WEBHOOK_SECRET = 'whsec_d4a38423dd1e2266c9115093c61bc2848260b4c3913a1c81';
 
 export type PaymentEnvironment = 'test' | 'live';
 
@@ -30,9 +26,9 @@ export function getPaymentConfig(): PaymentConfig {
     environment,
     apiBaseUrl:
       process.env.XPAYMENTS_STRIPE_BASE_URL?.trim() ||
-      'https://api.xpayments.digital/api/stripe/v1',
+      'https://api.xpay.expert/api/stripe/v1',
     secretKey: process.env.XPAYMENTS_API_KEY?.trim() || null,
-    webhookSecret: process.env.XPAYMENTS_WEBHOOK_SECRET?.trim() || TEMPORARY_XPAYMENTS_WEBHOOK_SECRET,
+    webhookSecret: process.env.XPAYMENTS_WEBHOOK_SECRET?.trim() || null,
     storeId: process.env.XPAYMENTS_STORE_ID?.trim() || null,
     publishableKey:
       process.env.NEXT_PUBLIC_XPAYMENTS_STRIPE_PUBLISHABLE_KEY?.trim() || null,
@@ -73,7 +69,7 @@ export function validatePaymentConfig(): PaymentConfigIssue[] {
     issues.push({ field: 'NEXT_PUBLIC_XPAYMENTS_STRIPE_PUBLISHABLE_KEY', problem: 'expected pk_live_ for LIVE environment' });
   }
 
-  // The temporary fallback keeps this optional in environment configuration;
-  // /api/payments/status also securely reconciles with XPayments.
+  // XPAYMENTS_WEBHOOK_SECRET is required for push webhooks (/api/payments/webhook
+  // and /api/webhooks/xpayments); /api/payments/status also reconciles S2S with XPAY.
   return issues;
 }

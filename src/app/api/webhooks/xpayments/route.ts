@@ -59,7 +59,10 @@ export async function POST(req: NextRequest) {
   if (!cfg.webhookSecret) {
     return NextResponse.json({ error: 'Merchant webhook not configured' }, { status: 404 });
   }
-  if (!verify(rawBody, req.headers.get('x-nexflowx-signature'), cfg.webhookSecret)) {
+  const signature =
+    req.headers.get('x-nexflowx-signature') ??
+    req.headers.get('x-xpay-signature');
+  if (!verify(rawBody, signature, cfg.webhookSecret)) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 

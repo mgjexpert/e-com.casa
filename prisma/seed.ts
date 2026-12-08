@@ -106,10 +106,21 @@ async function main() {
   console.log(`✔ categories: ${categories.length} upserted`);
 
   // Products (stable SKU identity — idempotent)
-  let created = 0;
-  let updated = 0;
-  for (const [i, p] of products.entries()) {
-    const data = {
+  const INITIAL_LAUNCH_STOCK = 10000;
+  const existingSkus = new Set(
+    (await tx.product.findMany({ select: { sku: true } })).map((row) => row.sku),
+  );
+  const prepared = products.map((p, i) => {
+    const normalizedVariants = Array.isArray(p.variants)
+      ? p.variants.map((variant) => {
+          const item = (variant && typeof variant === 'object' ? variant : {}) as Record<string, unknown>;
+          return {
+            ...item,
+            stock: item.availability === 'outOfStock' ? 0 : (typeof item.stock === 'number' && item.stock > 0 ? item.stock : INITIAL_LAUNCH_STOCK),
+          };
+        })
+      : [];
+    return {
       slug: p.slug,
       sku: p.sku,
       name: p.name,
@@ -132,8 +143,8 @@ async function main() {
       badge: p.badge,
       rating: p.rating,
       reviewCount: p.reviewCount,
-      stock: p.stock,
-      stockKnown: p.stockKnown,
+      stock: p.stock > 0 ? p.stock : INITIAL_LAUNCH_STOCK,
+      stockKnown: true,
       stockUnlimited: p.stockUnlimited,
       brand: p.brand,
       manufacturer: p.manufacturer,
@@ -151,7 +162,7 @@ async function main() {
       care: p.care,
       color: p.color,
       shippingClass: p.shippingClass,
-      variantsJson: JSON.stringify(p.variants ?? []),
+      variantsJson: JSON.stringify(normalizedVariants),
       electrical: p.electrical,
       battery: p.battery,
       complianceStatus: p.complianceStatus,
@@ -165,15 +176,19 @@ async function main() {
       sourceUrl: p.sourceUrl,
       sortOrder: i + 1,
     };
-    const existing = await tx.product.findUnique({ where: { sku: p.sku } });
-    if (existing) {
-      await tx.product.update({ where: { sku: p.sku }, data });
-      updated++;
-    } else {
-      await tx.product.create({ data });
-      created++;
-    }
+  });
+  const toCreate = prepared
+    .filter((data) => !existingSkus.has(data.sku))
+    .map((data) => ({ ...data, published: true }));
+  const toUpdate = prepared.filter((data) => existingSkus.has(data.sku));
+  if (toCreate.length > 0) {
+    await tx.product.createMany({ data: toCreate });
   }
+  for (const data of toUpdate) {
+    await tx.product.update({ where: { sku: data.sku }, data });
+  }
+  const created = toCreate.length;
+  const updated = toUpdate.length;
   const storefrontCount = await importStorefrontCatalog(tx);
   console.log(`✔ storefront products: ${storefrontCount} imported (existing stock preserved)`);
   const offerSeeds = readArtifact('product-offers.json') as Array<{ productSlug: string; slug: string; enabled: boolean; discountPct: number | null; fixedPriceCents: number | null; startsAt: string; endsAt: string; version: number }> | null;

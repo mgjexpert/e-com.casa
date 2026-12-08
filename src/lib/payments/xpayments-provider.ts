@@ -33,7 +33,11 @@ function toProviderIntent(intent: StripeLikeIntent): ProviderPaymentIntent {
     amountMinor: Number(intent.amount ?? 0),
     currency: String(intent.currency ?? '').toUpperCase(),
     paymentMethodType: methodType,
-    xpaymentsTransactionId: metadata.nexflowx_transaction_id ?? metadata.xpayments_transaction_id ?? null,
+    xpaymentsTransactionId:
+      metadata.xpay_transaction_id ??
+      metadata.xpayments_transaction_id ??
+      metadata.nexflowx_transaction_id ??
+      null,
     raw: intent,
   };
 }
@@ -138,8 +142,13 @@ export class XPaymentsStripeProvider implements PaymentProvider {
 
   verifyWebhook(rawBody: string, headers: Record<string, string | undefined>): WebhookVerification {
     if (!this.cfg.webhookSecret) return { ok: false, reason: 'webhook secret not configured' };
-    const signature = headers['x-nexflowx-signature'] ?? headers['X-Nexflowx-Signature'] ?? undefined;
-    if (!signature) return { ok: false, reason: 'missing x-nexflowx-signature header' };
+    const signature =
+      headers['x-nexflowx-signature'] ??
+      headers['X-Nexflowx-Signature'] ??
+      headers['x-xpay-signature'] ??
+      headers['X-Xpay-Signature'] ??
+      undefined;
+    if (!signature) return { ok: false, reason: 'missing webhook signature header' };
     const expected = createHmac('sha256', this.cfg.webhookSecret).update(rawBody, 'utf8').digest('hex');
     const supplied = signature.trim().toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(supplied)) return { ok: false, reason: 'invalid signature format' };

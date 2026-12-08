@@ -1,9 +1,9 @@
-/** Fixed clearance deadline in mainland Portugal. Prices remain catalogue prices. */
+/** Fixed clearance deadline in mainland Portugal (WET / UTC+0 in December). Prices remain catalogue prices. */
 export const NURALTA_CAMPAIGN = {
-  id: 'nuralta-queima-stock-outubro-2026',
+  id: 'nuralta-fim-de-stock-dezembro-2026',
   productSlug: 'nuralta-painel-ripado-decorativo',
-  startsAt: '2026-10-09T00:00:00+01:00',
-  endsAt: '2026-10-13T18:00:00+01:00',
+  startsAt: '2026-12-08T00:00:00+00:00',
+  endsAt: '2026-12-15T18:00:00+00:00',
   // Merchant-configured snapshots by size, not automated inventory counters.
   // Update when the merchant reports a new stock position.
   stockRemainingPercentBySize: { '0': 9, '1': 8, '2': 6 } as Record<string, number>, // 240×60, 260×70, 270×80

@@ -69,15 +69,16 @@ test('a Facebook referral without query UTMs records only its known source', () 
   assert.equal(result.utm_source, 'FB');
   assert.equal(result.utm_campaign, null);
 });
-test('merchant webhook uses its temporary server secret unless an environment secret overrides it', () => {
+test('merchant webhook fails closed when XPAYMENTS_WEBHOOK_SECRET is unset and uses the env secret when configured', () => {
   const previous = process.env.XPAYMENTS_WEBHOOK_SECRET;
   const config = load('src/lib/payments/payments-config.ts', { 'server-only': {} });
   try {
     delete process.env.XPAYMENTS_WEBHOOK_SECRET;
-    assert.match(config.getPaymentConfig().webhookSecret, /^whsec_[a-f0-9]+$/);
-    assert.equal(config.isMerchantWebhookConfigured(), true);
+    assert.equal(config.getPaymentConfig().webhookSecret, null);
+    assert.equal(config.isMerchantWebhookConfigured(), false);
     process.env.XPAYMENTS_WEBHOOK_SECRET = 'whsec_override';
     assert.equal(config.getPaymentConfig().webhookSecret, 'whsec_override');
+    assert.equal(config.isMerchantWebhookConfigured(), true);
   } finally {
     if (previous === undefined) delete process.env.XPAYMENTS_WEBHOOK_SECRET;
     else process.env.XPAYMENTS_WEBHOOK_SECRET = previous;

@@ -17,7 +17,7 @@ function load(path, mocks = {}, fetchMock) {
 }
 const errors = load('src/lib/payments/payment-errors.ts');
 const config = {
-  environment: 'test', apiBaseUrl: 'https://api.xpayments.digital/api/stripe/v1/',
+  environment: 'test', apiBaseUrl: 'https://api.xpay.expert/api/stripe/v1/',
   secretKey: 'xp_test_fixture', publishableKey: 'pk_test_fixture',
   webhookSecret: null, storeId: 'store_fixture', stripeApiVersion: null,
 };
@@ -45,7 +45,7 @@ test('sends the XPayments form contract with nested tracking and stable retry he
   await p.createPaymentIntent(payload);
   assert.equal(result.xpaymentsTransactionId, 'tx_fixture');
   assert.equal(result.status, 'REQUIRES_PAYMENT_METHOD');
-  assert.equal(requests[0].url, 'https://api.xpayments.digital/api/stripe/v1/payment_intents');
+  assert.equal(requests[0].url, 'https://api.xpay.expert/api/stripe/v1/payment_intents');
   assert.equal(requests[0].method, 'POST');
   assert.equal(requests[0].headers.Authorization, 'Bearer xp_test_fixture');
   assert.equal(requests[0].headers['Content-Type'], 'application/x-www-form-urlencoded');
@@ -100,7 +100,7 @@ test('repairs reused intent metadata without changing payment amount or creating
   });
   await p.updateTrackingMetadata('pi_fixture', { tracking_utm_campaign: 'Camp|123', tracking_sck: 'click' });
   await p.updateTrackingMetadata('pi_fixture', { tracking_sck: 'click', tracking_utm_campaign: 'Camp|123' });
-  assert.equal(requests[0].url, 'https://api.xpayments.digital/api/stripe/v1/payment_intents/pi_fixture');
+  assert.equal(requests[0].url, 'https://api.xpay.expert/api/stripe/v1/payment_intents/pi_fixture');
   assert.equal(requests[0].headers['Idempotency-Key'], requests[1].headers['Idempotency-Key']);
 });
 
@@ -116,4 +116,35 @@ test('retains the rejected field for diagnostics without putting provider text i
     assert.equal(error.message, 'PAYMENT_CONFIGURATION_ERROR');
     return true;
   });
+});
+
+test('payment config defaults to XPAY Expert live S2S URL and never falls back to a hardcoded webhook secret', () => {
+  const prevBase = process.env.XPAYMENTS_STRIPE_BASE_URL;
+  const prevSecret = process.env.XPAYMENTS_WEBHOOK_SECRET;
+  delete process.env.XPAYMENTS_STRIPE_BASE_URL;
+  delete process.env.XPAYMENTS_WEBHOOK_SECRET;
+  try {
+    const { getPaymentConfig } = load('src/lib/payments/payments-config.ts', { 'server-only': {} });
+    const cfg = getPaymentConfig();
+    assert.equal(cfg.apiBaseUrl, 'https://api.xpay.expert/api/stripe/v1');
+    assert.equal(cfg.webhookSecret, null);
+  } finally {
+    if (prevBase !== undefined) process.env.XPAYMENTS_STRIPE_BASE_URL = prevBase;
+    if (prevSecret !== undefined) process.env.XPAYMENTS_WEBHOOK_SECRET = prevSecret;
+  }
+});
+
+test('verifies HMAC-SHA256 merchant webhooks via x-nexflowx-signature and x-xpay-signature', async () => {
+  const { createHmac } = await import('node:crypto');
+  const { XPaymentsStripeProvider } = load('src/lib/payments/xpayments-provider.ts', {
+    'server-only': {}, './payments-config': {}, './payment-errors': errors,
+  });
+  const secret = 'whsec_test_unit_secret_only';
+  const p = new XPaymentsStripeProvider({ ...config, webhookSecret: secret });
+  const rawBody = JSON.stringify({ event: 'payment_intent.succeeded', reference: 'pi_fixture', amount: 2500, currency: 'EUR' });
+  const sig = createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
+  assert.deepEqual(p.verifyWebhook(rawBody, { 'x-nexflowx-signature': sig }), { ok: true });
+  assert.deepEqual(p.verifyWebhook(rawBody, { 'x-xpay-signature': sig }), { ok: true });
+  assert.equal(p.verifyWebhook(rawBody, { 'x-nexflowx-signature': '0'.repeat(64) }).ok, false);
+  assert.equal(p.verifyWebhook(rawBody, {}).ok, false);
 });

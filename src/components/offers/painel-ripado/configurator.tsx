@@ -301,6 +301,12 @@ export function PanelConfigurator({ product: initialProduct, offer }: { product:
 
         <div className="belmonte-product-info flex min-w-0 flex-col gap-6 pt-6">
           <div className="flex min-w-0 flex-col gap-2">
+            {applies && campaign.active && (
+              <div className="inline-flex w-fit flex-wrap items-center gap-2 rounded-full border border-[#c99578]/60 bg-[#fff5ee] px-3 py-1 text-[11px] font-semibold uppercase tracking-[.08em] text-[#8f382d]">
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#98443b]" />
+                <span>Liquidação · Fim de Stock — Oportunidade Imediata</span>
+              </div>
+            )}
             <div id="product-intro" className="min-w-0">
               <h1 className="belmonte-serif break-words text-[28px] leading-[1.04] sm:text-5xl">Painel Ripado Decorativo</h1>
               <p className="mt-1.5 text-sm leading-relaxed text-[#5c5049] sm:text-base">Dê uma nova vida às paredes da sua casa.</p>
@@ -321,7 +327,7 @@ export function PanelConfigurator({ product: initialProduct, offer }: { product:
                     {!selectedSize && <span className="font-sans text-sm font-normal text-[#6f6259]">Desde</span>}{campaignEuro(unitCents)}
                   </strong>
                 </div>
-                <p className="mt-1 text-xs text-[#64594d]">por painel · IVA incluído</p>
+                <p className="mt-1 text-xs text-[#64594d]">por painel · IVA incluído · Envio gratuito para Portugal e Espanha</p>
                 <p className="mt-1.5 text-xs text-[#64594d]">{displayedSize.label} · Cobre {displayedSize.areaM2.toLocaleString('pt-PT')} m² por painel</p>
                 <a href="#fabrico-proprio" className="mt-2 block w-fit text-xs font-medium leading-5 text-[#6b481e] underline underline-offset-4">Preço direto da fábrica</a>
               </div>

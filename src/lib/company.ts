@@ -1,6 +1,14 @@
 // Central legal/company data — single source of truth for legal pages & footer.
 // Placeholders use [TO BE COMPLETED] and must never be fabricated.
 
+function resolveSiteUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/+$/, '');
+  }
+  return 'https://www.e-com.casa';
+}
+
 export const COMPANY = {
   brand: 'E-com.casa',
   tagline: 'Make Your Space Yours.',
@@ -14,7 +22,7 @@ export const COMPANY = {
     country: 'United Kingdom',
   },
   countryOfIncorporation: 'England and Wales',
-  domain: 'https://e-com.casa',
+  domain: resolveSiteUrl(),
   emails: {
     // Institutional contact of the legal entity (MGJ EXPERT LTD)
     institutional: 'contact@mgj.expert',

@@ -19,6 +19,8 @@ export interface ProductVariant {
   /** Optional per-variant image override */
   image?: string;
   availability?: 'inStock' | 'lowStock' | 'outOfStock';
+  /** Launch/variant stock quantity when tracked. */
+  stock?: number;
   /** Supplier traceability: server/admin data, never a saleability shortcut. */
   sku?: string | null;
   barcode?: string | null;

@@ -38,7 +38,7 @@ test('renders a Portuguese Nuralta payment confirmation with the correct trackin
   expect(message.profile).toBe('nuralta');
   expect(message.subject).toContain('Pagamento confirmado');
   expect(message.html).toContain('Nuralta Interiores');
-  expect(message.html).toContain('https://e-com.casa/pt/images/LOGO_PRETA.webp');
+  expect(message.html).toContain('https://www.e-com.casa/pt/images/LOGO_PRETA.webp');
   expect(message.html).toContain('/track?code=ECC-2609-ABC234');
   expect(message.html).not.toContain('/track?number=');
   expect(message.text).toContain('Painel Nuralta');
@@ -62,7 +62,7 @@ test('renders every requested Nuralta post-purchase status with the offer identi
       refundAmount: status === 'REFUNDED' ? '149.90' : null,
     });
     expect(message.profile).toBe('nuralta');
-    expect(message.html).toContain('https://e-com.casa/pt/images/LOGO_PRETA.webp');
+    expect(message.html).toContain('https://www.e-com.casa/pt/images/LOGO_PRETA.webp');
     expect(message.subject).toContain('EC-123456');
   }
 });

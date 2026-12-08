@@ -53,7 +53,7 @@ test('the dedicated FADO route resolves the PT product at 13.99 EUR with finite 
   assert.equal(resolved.product.slug, slug);
   assert.equal(resolved.product.priceCents, 1399);
   assert.equal(resolved.product.currency, 'EUR');
-  assert.equal(resolved.product.stock, 20000);
+  assert.equal(resolved.product.stock, 10000);
   assert.equal(resolved.product.stockKnown, true);
   assert.equal(resolved.product.stockUnlimited, false);
   assert.equal(resolved.product.supplierProductId, '800.963.72');
@@ -74,14 +74,14 @@ test('a merchant can explicitly disable the dedicated FADO route', async () => {
   assert.equal(await load('src/lib/offers/resolver.ts').resolveOffer('fado'), null);
 });
 
-test('checkout reprices FADO from the catalogue and rejects quantities above 20000', async () => {
+test('checkout reprices FADO from the catalogue and rejects quantities above 10000', async () => {
   const { repriceCart } = application()('src/lib/checkout.ts');
   const totals = await repriceCart({ items: [{ slug, quantity: 2 }], country: 'PT', shippingMethod: 'standard' });
   assert.equal(totals.subtotal, 27.98);
   assert.equal(totals.currency, 'EUR');
   assert.equal(totals.lineItems[0].price, '13.99');
-  await assert.rejects(() => repriceCart({ items: [{ slug, quantity: 20001 }], country: 'PT', shippingMethod: 'standard' }), /20000/);
-  await assert.rejects(() => repriceCart({ items: [{ slug, quantity: 10001 }, { slug, quantity: 10000 }], country: 'PT', shippingMethod: 'standard' }), /20000/);
+  await assert.rejects(() => repriceCart({ items: [{ slug, quantity: 10001 }], country: 'PT', shippingMethod: 'standard' }), /10000/);
+  await assert.rejects(() => repriceCart({ items: [{ slug, quantity: 5001 }, { slug, quantity: 5000 }], country: 'PT', shippingMethod: 'standard' }), /10000/);
 });
 
 test('reimporting FADO never resets stock, availability or a merchant publication decision', async () => {
@@ -98,12 +98,12 @@ test('reimporting FADO never resets stock, availability or a merchant publicatio
   await importStorefrontCatalog(client);
   const sku = 'EC-IKEA-FADO-80096372';
   let row = rows.get(sku);
-  assert.equal(row.stock, 20000);
+  assert.equal(row.stock, 10000);
   assert.equal(row.priceCents, 1399);
-  row.stock = 19997;
+  row.stock = 9997;
   await importStorefrontCatalog(client);
   row = rows.get(sku);
-  assert.equal(row.stock, 19997);
+  assert.equal(row.stock, 9997);
   row.stock = 0;
   row.availability = 'outOfStock';
   row.published = false;

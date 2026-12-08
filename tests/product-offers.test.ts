@@ -12,13 +12,17 @@ const now = Date.parse(offer.startsAt) + 1000;
 const raw = products.find((product) => product.slug === offer.productSlug)!;
 
 test('bundled offer fixtures remain valid and reference catalogue products', () => {
-  expect(offers).toHaveLength(10);
-  expect(new Set(offers.map((row) => row.slug)).size).toBe(10);
+  expect(offers).toHaveLength(11);
+  expect(new Set(offers.map((row) => row.slug)).size).toBe(11);
 
   for (const row of offers) {
     validateProductOffer(row);
     expect(products.some((product) => product.slug === row.productSlug)).toBe(true);
   }
+
+  const nuraltaOffer = offers.find((row) => row.slug === 'nuralta-painel-ripado');
+  expect(nuraltaOffer?.enabled).toBe(true);
+  expect(isOfferActive(nuraltaOffer, Date.parse('2026-12-08T18:00:00Z'))).toBe(true);
 
   expect(offers.filter((row) => row.productSlug.startsWith('woodupp-'))).toHaveLength(5);
   expect(

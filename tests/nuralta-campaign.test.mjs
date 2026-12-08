@@ -15,12 +15,12 @@ function load(path, mocks = {}) {
 }
 const campaign = load('src/lib/offers/nuralta-campaign.ts');
 const { NURALTA_CAMPAIGN: config, campaignState, campaignRemaining } = campaign;
-const deadline = Date.parse('2026-10-13T17:00:00Z');
+const deadline = Date.parse('2026-12-15T18:00:00Z');
 
-test('every visitor gets the same October 13 deadline at 18:00 mainland Portugal time', () => {
+test('every visitor gets the same December 15 deadline at 18:00 mainland Portugal time', () => {
   assert.equal(Date.parse(config.endsAt), deadline);
   assert.equal(new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(new Date(deadline)), '18:00');
-  for (const visit of ['2026-10-09T09:00:00Z', '2026-10-12T20:00:00Z', '2026-10-13T16:59:00Z']) {
+  for (const visit of ['2026-12-08T09:00:00Z', '2026-12-12T20:00:00Z', '2026-12-15T17:59:00Z']) {
     const state = campaignState(Date.parse(visit));
     assert.equal(state.active, true);
     assert.equal(Date.parse(state.endsAt), deadline);
@@ -28,8 +28,8 @@ test('every visitor gets the same October 13 deadline at 18:00 mainland Portugal
 });
 
 test('remaining time counts down from the current instant rather than resetting on a visit', () => {
-  assert.deepEqual(campaignRemaining(config.endsAt, Date.parse('2026-10-10T08:28:00Z')), { days: 3, hours: 8, minutes: 32, seconds: 0 });
-  assert.deepEqual(campaignRemaining(config.endsAt, Date.parse('2026-10-12T08:28:00Z')), { days: 1, hours: 8, minutes: 32, seconds: 0 });
+  assert.deepEqual(campaignRemaining(config.endsAt, Date.parse('2026-12-12T09:28:00Z')), { days: 3, hours: 8, minutes: 32, seconds: 0 });
+  assert.deepEqual(campaignRemaining(config.endsAt, Date.parse('2026-12-14T09:28:00Z')), { days: 1, hours: 8, minutes: 32, seconds: 0 });
   assert.deepEqual(campaignRemaining(config.endsAt, deadline - 1000), { days: 0, hours: 0, minutes: 0, seconds: 1 });
   assert.deepEqual(campaignRemaining(config.endsAt, deadline + 60000), { days: 0, hours: 0, minutes: 0, seconds: 0 });
 });

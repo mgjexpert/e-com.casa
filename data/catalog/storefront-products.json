@@ -23,7 +23,7 @@
     "badge": null,
     "rating": 0,
     "reviewCount": 0,
-    "stock": 20000,
+    "stock": 10000,
     "stockKnown": true,
     "stockUnlimited": false,
     "availability": "inStock",

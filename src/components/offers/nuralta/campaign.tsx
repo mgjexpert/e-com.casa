@@ -61,9 +61,10 @@ export function CampaignCountdown() {
   const remaining = days > 0
     ? `${days}d · ${hours}h · ${minutes}min`
     : `${hours}h · ${minutes}min · ${seconds}s`;
-  return <div className="h-9 border-b border-[#843630] bg-[#98443b] text-white" aria-label="Queima de stock">
+  return <div className="h-9 border-b border-[#843630] bg-[#98443b] text-white" aria-label="Liquidação Fim de Stock — Oportunidade Imediata">
     <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-      <span className="whitespace-nowrap text-xs font-semibold sm:text-[13px]">Queima de stock</span>
+      <span className="whitespace-nowrap text-xs font-semibold sm:hidden">Fim de Stock · Liquidação</span>
+      <span className="hidden whitespace-nowrap text-[13px] font-semibold sm:inline">Liquidação · Fim de Stock — Oportunidade Imediata</span>
       <span role="timer" aria-live="off" aria-label={`Termina em ${days} dias, ${hours} horas, ${minutes} minutos e ${seconds} segundos`} className="whitespace-nowrap text-[13px] font-medium tabular-nums">
         {remaining}
       </span>
