@@ -1,11 +1,8 @@
-// ============================================================
 // Vercel Cron — background XPayments reconciliation
-// ------------------------------------------------------------
 // Covers delayed/asynchronous methods when the shopper closes the
 // browser and no merchant webhook is configured. This job NEVER
 // creates/captures a payment; it only retrieves already-created
 // PaymentIntents and applies verified provider state idempotently.
-// ============================================================
 
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
@@ -57,7 +54,7 @@ export async function GET(req: NextRequest) {
       if (result.checked) checked += 1;
       else unavailable += 1;
       if (result.changed) changed += 1;
-      if (result.reason === 'amount_currency_mismatch' || result.reason === 'intent_mismatch') {
+      if (result.reason === 'amount_currency_mismatch' || result.reason === 'intent_mismatch' || result.reason === 'payment_event_delivery_failed') {
         failures.push(`${order.orderNumber}:${result.reason}`);
       }
     }

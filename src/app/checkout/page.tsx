@@ -7,6 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import type { StripeElements, StripePaymentElementOptions } from '@stripe/stripe-js';
 import { Gift, Lock, LoaderCircle, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +22,7 @@ import { useCart } from '@/lib/cart-store';
 import { usePaymentSession } from '@/hooks/use-payment-session';
 import { formatPrice, toNumber, money } from '@/lib/format';
 import { PaymentElement } from '@/components/payments/payment-element';
+import { PaymentLoadingSkeleton } from '@/components/payments/payment-loading-skeleton';
 import { ExpressCheckout } from '@/components/payments/express-checkout';
 import { PaymentBrandStrip } from '@/components/payments/payment-brand-strip';
 import {
@@ -32,11 +34,42 @@ import {
   ORDER_NOTES_MAX,
 } from '@/lib/constants';
 
+const PAYMENT_ELEMENT_OPTIONS: StripePaymentElementOptions = { wallets: { link: 'never' } };
+
+function checkoutLineLabel(line: { slug: string; name: string; quantity: number; variantLabel?: string | null }) {
+  const isPanel = line.slug.includes('painel-ripado') || line.name.startsWith('Painel Ripado');
+  const isInstallationKit = line.slug === 'nuralta-kit-instalacao-completo';
+  const productName = isPanel ? 'Ripado' : isInstallationKit ? 'Kit de instalação' : line.name;
+  const variantParts = isInstallationKit ? [] : line.variantLabel?.split(' · ').map((part) => part.trim()).filter(Boolean) ?? [];
+  return [`${line.quantity}× ${productName}`, ...variantParts].join(' · ');
+}
+
+function addBusinessDays(start: Date, days: number): Date {
+  const result = new Date(start);
+  let remaining = days;
+  while (remaining > 0) {
+    result.setDate(result.getDate() + 1);
+    if (result.getDay() !== 0 && result.getDay() !== 6) remaining -= 1;
+  }
+  return result;
+}
+
+function deliveryWindowLabel(): string {
+  const start = addBusinessDays(new Date(), 2);
+  const end = addBusinessDays(new Date(), 4);
+  const month = new Intl.DateTimeFormat('pt-PT', { month: 'long' }).format(end);
+  const startMonth = new Intl.DateTimeFormat('pt-PT', { month: 'long' }).format(start);
+  if (startMonth === month) return `Entrega prevista entre ${start.getDate()} e ${end.getDate()} de ${month}`;
+  const format = (date: Date) => new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long' }).format(date);
+  return `Entrega prevista entre ${format(start)} e ${format(end)}`;
+}
+
 export default function CheckoutPage() {
   const t = useT();
   const router = useRouter();
   const cart = useCart();
   const [mounted, setMounted] = useState(false);
+  const [paymentElementState, setPaymentElementState] = useState<{ elements: StripeElements; status: 'ready' | 'error'; complete: boolean } | null>(null);
 
   const [form, setForm] = useState({
     email: '',
@@ -70,10 +103,15 @@ export default function CheckoutPage() {
   const shipping = shippingPrice(form.country, subtotal - discount, option.id);
   const giftWrapFee = form.giftWrap ? GIFT_WRAP_PRICE : 0;
   const total = Math.max(0, subtotal - discount + shipping + giftWrapFee);
+  const paymentEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? form.email.trim() : undefined;
+  const paymentElementOptions = useMemo<StripePaymentElementOptions>(() => ({
+    ...PAYMENT_ELEMENT_OPTIONS,
+    defaultValues: { billingDetails: { email: paymentEmail } },
+  }), [paymentEmail]);
 
   const set = (key: keyof typeof form, value: string | boolean) => setForm((f) => ({ ...f, [key]: value }));
 
-  // ---- Real payment session (§5) ------------------------------------
+  // Real payment session
   // Contact + delivery must be complete before an order/intent is created.
   const detailsValid =
     form.email.includes('@') &&
@@ -81,7 +119,8 @@ export default function CheckoutPage() {
     form.lastName.trim().length > 0 &&
     form.address.trim().length > 0 &&
     form.city.trim().length > 0 &&
-    form.postalCode.trim().length > 0;
+    form.postalCode.trim().length > 0 &&
+    (form.country !== 'PT' || /^\d{4}-\d{3}$/.test(form.postalCode.trim()));
 
   const payload = useMemo(
     () =>
@@ -125,6 +164,8 @@ export default function CheckoutPage() {
   };
 
   const session = usePaymentSession({ payload, signature, onComplete: finishOrder });
+  const paymentReady = session.elements !== null && paymentElementState?.elements === session.elements && paymentElementState.status === 'ready' && paymentElementState.complete;
+  const paymentLoadFailed = session.elements !== null && paymentElementState?.elements === session.elements && paymentElementState.status === 'error';
 
   const onPay = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,7 +177,7 @@ export default function CheckoutPage() {
       toast({ title: t('checkout.toastEmpty'), variant: 'destructive' });
       return;
     }
-    if (session.phase !== 'ready') return;
+    if (session.phase !== 'ready' || !paymentReady) return;
 
     const result = await session.confirmPayment();
     if (!result.ok) {
@@ -177,14 +218,19 @@ export default function CheckoutPage() {
         id={`co-${name}`}
         required={props.required !== false}
         value={String(form[name] ?? '')}
-        onChange={(e) => set(name, e.target.value)}
+        onChange={(e) => {
+          const value = name === 'postalCode'
+            ? (() => { const digits = e.target.value.replace(/\D/g, '').slice(0, 7); return digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits; })()
+            : e.target.value;
+          set(name, value);
+        }}
         className="mt-1.5 h-11 rounded-md"
         {...props}
       />
     </div>
   );
 
-  const payDisabled = session.phase !== 'ready' || !form.termsAccepted;
+  const payDisabled = session.phase !== 'ready' || !paymentReady || !form.termsAccepted;
 
   return (
     <div className="container-ecom py-8 lg:py-12">
@@ -245,7 +291,7 @@ export default function CheckoutPage() {
                   </SelectContent>
                 </Select>
               </div>
-              {field('postalCode', t('checkout.postal'), { autoComplete: 'postal-code' }, true)}
+              {field('postalCode', t('checkout.postal'), { autoComplete: 'postal-code', name: 'postalCode', inputMode: 'numeric', maxLength: 8, pattern: '[0-9]{4}-[0-9]{3}' }, true)}
               {field('city', t('checkout.city'), { autoComplete: 'address-level2' }, true)}
               {field('phone', t('checkout.phone'), { type: 'tel', autoComplete: 'tel', required: false }, true)}
             </div>
@@ -264,7 +310,7 @@ export default function CheckoutPage() {
               {SHIPPING_OPTIONS.map((opt) => {
                 const free = qualifiesForFreeShipping(form.country, subtotal - discount);
                 const optName = opt.id === 'standard' ? t('ship.standard') : t('ship.express');
-                const optDesc = opt.id === 'standard' ? t('ship.standardDesc') : t('ship.expressDesc');
+                const optDesc = opt.id === 'standard' ? `${t('ship.standardDesc')} · ${deliveryWindowLabel()}` : t('ship.expressDesc');
                 return (
                   <Label
                     key={opt.id}
@@ -346,7 +392,7 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          {/* Payment — real Stripe Elements flow (§57) */}
+          {/* Payment — real Stripe Elements flow */}
           <section aria-labelledby="co-payment" className="rounded-lg border border-border bg-card p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="co-payment" className="font-display text-[19px] font-medium">
@@ -364,13 +410,7 @@ export default function CheckoutPage() {
               </p>
             )}
 
-            {detailsValid && session.phase === 'unavailable' && (
-              <div className="mt-4 rounded-md border border-terracotta/30 bg-terracotta/5 px-4 py-3">
-                <p className="text-[12.5px] leading-relaxed text-muted-foreground">{session.errorMessage ?? t('checkout.paymentUnavailable')}</p>
-              </div>
-            )}
-
-            {detailsValid && session.phase === 'error' && (
+            {detailsValid && (session.phase === 'error' || session.phase === 'unavailable') && (
               <div className="mt-4 rounded-md border border-terracotta/30 bg-terracotta/5 px-4 py-3">
                 <p className="text-[12.5px] leading-relaxed text-muted-foreground">{session.errorMessage ?? t('checkout.errorPayment')}</p>
                 <button
@@ -384,10 +424,7 @@ export default function CheckoutPage() {
             )}
 
             {(session.phase === 'preparing' || (session.phase === 'idle' && detailsValid)) && (
-              <div className="mt-4 flex items-center gap-2 rounded-md border border-border/70 bg-background/60 px-4 py-4 text-[12.5px] text-muted-foreground">
-                <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={2} />
-                {t('checkout.paymentInitializing')}
-              </div>
+              <PaymentLoadingSkeleton className="mt-4" label={t('checkout.paymentInitializing')} />
             )}
 
             {session.elements && (
@@ -413,9 +450,16 @@ export default function CheckoutPage() {
 
                 {/* Official Stripe Payment Element — all card + local
                     method UI (incl. MB WAY phone field, Multibanco flow) */}
-                <PaymentElement elements={session.elements} />
+                <PaymentElement
+                  elements={session.elements}
+                  options={paymentElementOptions}
+                  onReady={() => setPaymentElementState({ elements: session.elements!, status: 'ready', complete: false })}
+                  onChange={(event) => setPaymentElementState((current) => current && current.elements === session.elements ? { ...current, complete: event.complete === true } : current)}
+                  onLoadError={() => setPaymentElementState({ elements: session.elements!, status: 'error', complete: false })}
+                  onRetry={session.retry}
+                />
 
-                {/* Compact brand strip (§28) — informational only; the
+                {/* Compact brand strip — informational only; the
                     selectable methods are the Stripe Element's own */}
                 <PaymentBrandStrip country={form.country} currency="EUR" variant="compact" caption={t('checkout.weAccept')} className="mt-5" />
               </>
@@ -444,7 +488,7 @@ export default function CheckoutPage() {
             <h2 className="font-display text-[19px] font-medium">{t('checkout.summary')}</h2>
             <ul className="mt-4 max-h-72 space-y-4 overflow-y-auto thin-scrollbar pr-1">
               {displayLines.map((l) => (
-                <li key={l.slug} className="flex gap-3">
+                <li key={`${l.slug}-${l.variantId ?? ''}`} className="flex gap-3">
                   <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-border/60">
                     <Image src={l.image} alt={l.name} fill sizes="64px" className="object-cover" />
                     <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[10.5px] font-semibold text-cream">
@@ -452,10 +496,9 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-1 text-[13px] font-medium">{l.name}</p>
-                    <p className="text-[12px] text-muted-foreground">{formatPrice(l.price)} {t('checkout.each')}</p>
+                    <p className="break-words text-[13px] font-medium">{checkoutLineLabel(l)}</p>
                   </div>
-                  <p className="text-[13px] font-semibold">{formatPrice(toNumber(l.price) * l.quantity)}</p>
+                  <p className="shrink-0 text-[13px] font-semibold tabular-nums">{formatPrice(toNumber(l.price) * l.quantity)}</p>
                 </li>
               ))}
             </ul>
@@ -472,10 +515,12 @@ export default function CheckoutPage() {
                   <dd>−{formatPrice(discount)}</dd>
                 </div>
               )}
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">{t('checkout.shippingLabel', { method: (form.shippingMethod === 'standard' ? t('ship.standard') : t('ship.express')).toLowerCase() })}</dt>
-                <dd className="font-medium">{shipping === 0 ? <span className="text-olive">{t('common.free')}</span> : formatPrice(shipping)}</dd>
-              </div>
+              {shipping > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">{t('checkout.shippingLabel', { method: (form.shippingMethod === 'standard' ? t('ship.standard') : t('ship.express')).toLowerCase() })}</dt>
+                  <dd className="font-medium">{formatPrice(shipping)}</dd>
+                </div>
+              )}
               {form.giftWrap && (
                 <div className="flex justify-between text-terracotta">
                   <dt className="flex items-center gap-1.5">
@@ -503,11 +548,13 @@ export default function CheckoutPage() {
                 <>
                   <LoaderCircle className="h-4 w-4 animate-spin" /> {t('checkout.processing')}
                 </>
-              ) : session.phase === 'ready' ? (
+              ) : session.phase === 'ready' && paymentReady ? (
                 <>
                   <Lock className="h-4 w-4" strokeWidth={2} /> {t('checkout.pay', { amount: formatPrice(money(total)) })}
                 </>
-              ) : session.phase === 'unavailable' ? (
+              ) : session.phase === 'ready' && paymentElementState?.status === 'ready' ? (
+                'Selecione um método de pagamento'
+              ) : session.phase === 'unavailable' || session.phase === 'error' || paymentLoadFailed ? (
                 <>
                   <Lock className="h-4 w-4" strokeWidth={2} /> {t('checkout.paymentUnavailableShort')}
                 </>
@@ -529,7 +576,7 @@ export default function CheckoutPage() {
 }
 
 /** Persist (orderNumber, token) so this browser can find the order
- *  later without any email-only lookup (§60). */
+ *  later without any email-only lookup. */
 function saveOrderReference(orderNumber: string, accessToken: string) {
   try {
     sessionStorage.setItem('ecom-last-order', JSON.stringify({ orderNumber, accessToken }));

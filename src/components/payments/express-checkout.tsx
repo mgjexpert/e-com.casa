@@ -1,17 +1,13 @@
 'use client';
 
-// ============================================================
-// <ExpressCheckout /> (§17, §25)
-// ------------------------------------------------------------
+// <ExpressCheckout />
 // Mounts the official Stripe Express Checkout Element — the only
 // place Apple Pay / Google Pay / Link / PayPal buttons come from.
 // Stripe decides which wallet buttons the visitor's browser,
 // device and merchant configuration actually support; unsupported
 // wallets are never shown (and we never draw fake buttons).
-//
 // Position: above the conventional Payment Element, followed by
 // the "or pay with card" separator.
-// ============================================================
 
 import { useEffect, useRef, useState } from 'react';
 import type { Stripe, StripeElements } from '@stripe/stripe-js';
@@ -39,6 +35,15 @@ export function ExpressCheckout({ stripe, elements, onBeforeConfirm, onConfirm, 
     if (!stripe || !elements || !containerRef.current) return;
     let cancelled = false;
     const express = elements.create('expressCheckout', {
+      paymentMethods: {
+        amazonPay: 'auto',
+        applePay: 'always',
+        googlePay: 'always',
+        link: 'never',
+        paypal: 'never',
+        klarna: 'never',
+      },
+      paymentMethodOrder: ['apple_pay', 'google_pay', 'amazon_pay'],
       buttonType: {
         googlePay: 'buy',
         applePay: 'buy',
@@ -52,23 +57,27 @@ export function ExpressCheckout({ stripe, elements, onBeforeConfirm, onConfirm, 
 
     express.on('ready', (event) => {
       if (cancelled) return;
-      // The runtime payload includes the wallet types the visitor's
-      // browser/device actually supports (Apple Pay, Google Pay, Link,
-      // PayPal) — the typing does not expose it, so probe defensively.
-      const types = (event as { availablePaymentTypes?: Record<string, unknown> }).availablePaymentTypes;
-      const count = types ? Object.keys(types).length : 0;
-      setAvailable(count > 0);
+      // Stripe reports eligibility as a boolean map. A present key can be
+      // false, so only show the section when at least one wallet is available.
+      setAvailable(Object.values(event.availablePaymentMethods ?? {}).some((enabled) => enabled === true));
     });
 
     express.on('click', (event) => {
-      // Wallets may provide contact/billing details — give the host a
-      // chance to persist them onto the pending order before confirming.
-      void confirmRef.current.onBeforeConfirm();
       event.resolve();
     });
 
-    express.on('confirm', () => {
-      void confirmRef.current.onConfirm();
+    express.on('confirm', (event) => {
+      void (async () => {
+        try {
+          await confirmRef.current.onBeforeConfirm();
+          await confirmRef.current.onConfirm();
+        } catch (error) {
+          event.paymentFailed({
+            reason: 'fail',
+            message: error instanceof Error ? error.message : 'Não foi possível concluir o pagamento.',
+          });
+        }
+      })();
     });
 
     express.mount(containerRef.current);
@@ -84,12 +93,10 @@ export function ExpressCheckout({ stripe, elements, onBeforeConfirm, onConfirm, 
     };
   }, [stripe, elements]);
 
-  if (!available) return null;
-
   return (
-    <div className={className}>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        Express checkout
+    <div className={`${available ? '' : 'hidden'} ${className}`}>
+      <p className="mb-2 text-sm font-semibold text-muted-foreground">
+        Pagamento rápido
       </p>
       <div ref={containerRef} aria-label="Express checkout wallets" />
     </div>

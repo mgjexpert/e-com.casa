@@ -1,11 +1,8 @@
 import { applyBundleOffer } from './catalog/bundle';
-// ============================================================
-// E-com.casa — Checkout server engine (§5, §11, §39)
-// ------------------------------------------------------------
+// E-com.casa — Checkout server engine
 // Server-side cart validation and repricing. Client totals are
 // NEVER trusted. Also owns the pricing fingerprint (pricingHash)
 // that keeps the PaymentIntent amount in sync with the order.
-// ============================================================
 
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { getProduct } from '@/lib/catalog';
@@ -57,6 +54,16 @@ export function newOrderNumber(): string {
 
 export function newAccessToken(): string {
   return randomBytes(24).toString('hex');
+}
+
+/** Drafts can be empty; fulfilment requires the buyer's actual contact details. */
+export function hasCheckoutContact(data: {
+  email: string; firstName: string; lastName: string; address: string; city: string; postalCode: string;
+}): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())
+    && data.email.trim().toLowerCase() !== 'checkout@e-com.casa'
+    && [data.firstName, data.lastName, data.address, data.city, data.postalCode]
+      .every(value => value.trim().length > 0 && value !== 'A preencher');
 }
 
 /**

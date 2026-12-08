@@ -3,7 +3,7 @@
 export const TICKER_ITEMS = [
   "Envio gratuito para Portugal Continental",
   "Pagamento seguro com Cartão · Apple Pay · MB WAY · Multibanco",
-  "Entrega em 3 a 7 dias úteis",
+  "Entrega prevista em 2 a 4 dias úteis",
   "Nuralta Interiores",
 ];
 
@@ -61,12 +61,14 @@ export const GALLERY: GalleryItem[] = [
     ariaLabel: "Reproduzir vídeo do produto",
   },
   { type: "image", src: "/pt/images/img3.webp", alt: "Painel Carvalho", ariaLabel: "Ver imagem 3" },
-  { type: "image", src: "/pt/images/img4.webp", alt: "Painel Carvalho", ariaLabel: "Ver imagem 4" },
   { type: "image", src: "/pt/images/img5.webp", alt: "Painel Carvalho", ariaLabel: "Ver imagem 5" },
   { type: "image", src: "/pt/images/img6.webp", alt: "Painel Carvalho", ariaLabel: "Ver imagem 6" },
   { type: "image", src: "/pt/images/img7.webp", alt: "Painel Carvalho", ariaLabel: "Ver imagem 7" },
   { type: "image", src: "/pt/images/img8.webp", alt: "Painel Carvalho", ariaLabel: "Ver imagem 8" },
 ];
+
+/** Keep the last campaign image selected without coupling the UI to a fixed gallery size. */
+export const INITIAL_GALLERY_INDEX = Math.max(0, GALLERY.length - 1);
 
 export type DetailGroup = {
   number: string;
@@ -225,8 +227,6 @@ export const REVIEW_THUMBS: ReviewThumb[] = [
   { src: "/pt/images/reviews/customer-review-15.webp", alt: "Projeto de Bruno Marques, Setúbal" },
   { src: "/pt/images/reviews/customer-review-16.webp", alt: "Projeto de Leonor Oliveira, Sintra" },
   { src: "/pt/images/reviews/customer-review-17-01.webp", alt: "Projeto de Gonçalo Ramos, Lisboa" },
-  { src: "/pt/images/reviews/customer-review-17-02.webp", alt: "Projeto de Gonçalo Ramos, Lisboa" },
-  { src: "/pt/images/reviews/customer-review-17-03.webp", alt: "Projeto de Gonçalo Ramos, Lisboa" },
   { src: "/pt/images/reviews/customer-review-17-04.webp", alt: "Projeto de Gonçalo Ramos, Lisboa" },
 ];
 
@@ -245,9 +245,9 @@ export const FAQS: Faq[] = [
   },
   {
     number: "02",
-    question: "A que painel corresponde o preço desde 5,00 €?",
+    question: "A que painel corresponde o preço apresentado?",
     answer:
-      "O preço desde 5,00 € corresponde ao painel de 240 × 60 cm. Os restantes tamanhos têm preços diferentes, apresentados junto a cada opção de medida.",
+      "O preço inicial corresponde ao painel de 240 × 60 cm. As restantes medidas têm preços diferentes, apresentados junto a cada opção. O contador indica o tempo restante para o fim da queima de stock. O prazo é o mesmo para todos os visitantes.",
   },
   {
     number: "03",
@@ -281,9 +281,9 @@ export const FAQS: Faq[] = [
   },
   {
     number: "08",
-    question: "Quanto tempo demora a entrega?",
+    question: "Quando é expedida a minha encomenda?",
     answer:
-      "A entrega é feita em 3 a 7 dias úteis, com envio gratuito para Portugal Continental e acompanhamento pela Nuralta.",
+      "Com o pagamento confirmado hoje, expedimos a sua encomenda no próximo dia útil. Os portes são calculados antes do pagamento. Após a expedição, recebe o número de seguimento para acompanhar a encomenda.",
   },
   {
     number: "09",

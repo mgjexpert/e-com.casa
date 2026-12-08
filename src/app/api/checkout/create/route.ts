@@ -1,21 +1,19 @@
-// ============================================================
-// POST /api/checkout/create  (§5, §6, §11, §59)
-// ------------------------------------------------------------
+// POST /api/checkout/create
 // Creates (or updates, same checkout session) an internal order
 // in PENDING_PAYMENT. Totals are repriced server-side; client
 // totals are never trusted. The order is NOT paid at creation —
 // it becomes PAID only after a verified gateway event.
-//
 // Response carries the order access token ONCE; the browser uses
 // (orderNumber, accessToken) for every later payment call.
-// ============================================================
 
 import { NextRequest, NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { rateLimit } from '@/lib/rate-limit';
 import {
   repriceCart,
+  hasCheckoutContact,
   sanitizeNotes,
   newOrderNumber,
   newAccessToken,
@@ -26,6 +24,8 @@ import { ORDER_NOTES_MAX } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
+
+
 const orderItemSchema = z.object({
   slug: z.string().min(1),
   quantity: z.number().int().min(1).max(99),
@@ -34,13 +34,14 @@ const orderItemSchema = z.object({
 
 const createCheckoutSchema = z.object({
   checkoutToken: z.string().min(8).max(80), // client checkout-session id
-  email: z.string().email(),
-  firstName: z.string().min(1).max(80),
-  lastName: z.string().min(1).max(80),
-  address: z.string().min(1).max(200),
+  draft: z.boolean().default(false),
+  email: z.union([z.string().trim().email(), z.literal('')]).default(''),
+  firstName: z.string().trim().max(80).default(''),
+  lastName: z.string().trim().max(80).default(''),
+  address: z.string().trim().max(200).default(''),
   address2: z.string().max(200).optional().nullable(),
-  city: z.string().min(1).max(100),
-  postalCode: z.string().min(1).max(20),
+  city: z.string().trim().max(100).default(''),
+  postalCode: z.string().trim().max(20).default(''),
   country: z.string().min(2).max(2),
   phone: z.string().max(40).optional().nullable(),
   shippingMethod: z.enum(['standard', 'express']),
@@ -49,9 +50,23 @@ const createCheckoutSchema = z.object({
   notes: z.string().max(ORDER_NOTES_MAX).optional().nullable(),
   marketingConsent: z.boolean().default(false),
   items: z.array(orderItemSchema).min(1),
+  trackingParameters: z.object({
+    src: z.string().max(500).nullable().optional(),
+    sck: z.string().max(500).nullable().optional(),
+    utm_source: z.string().max(200).nullable().optional(),
+    utm_medium: z.string().max(200).nullable().optional(),
+    utm_campaign: z.string().max(200).nullable().optional(),
+    utm_content: z.string().max(200).nullable().optional(),
+    utm_term: z.string().max(200).nullable().optional(),
+  }).nullable().optional(),
+}).superRefine((data, ctx) => {
+  if (!data.draft && !hasCheckoutContact(data)) {
+    ctx.addIssue({ code: 'custom', path: ['email'], message: 'Complete contact and delivery details before payment confirmation' });
+  }
 });
 
 export async function POST(req: NextRequest) {
+  let stage = 'request';
   const limit = rateLimit(req, 'checkout-create', 12, 60_000);
   if (!limit.ok) {
     return NextResponse.json(
@@ -61,6 +76,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    stage = 'parse_body';
     const body = await req.json();
     const parsed = createCheckoutSchema.safeParse(body);
     if (!parsed.success) {
@@ -71,7 +87,8 @@ export async function POST(req: NextRequest) {
     }
     const data = parsed.data;
 
-    // Server-side repricing — the only totals we trust (§11)
+    // Server-side repricing — the only totals we trust
+    stage = 'reprice_cart';
     let totals;
     try {
       totals = await repriceCart({
@@ -97,20 +114,17 @@ export async function POST(req: NextRequest) {
     }
 
     // Idempotent per checkout session: same checkoutToken → update the
-    // still-pending order instead of creating a new one (§23, §69).
+    // still-pending order instead of creating a new one.
+    stage = 'load_order';
     const existing = data.checkoutToken
       ? await db.order.findUnique({ where: { checkoutToken: data.checkoutToken } })
       : null;
 
-    if (existing && !['PENDING_PAYMENT', 'PAYMENT_FAILED', 'CANCELLED'].includes(existing.paymentStatus)) {
-      // Session already finished — force a fresh order.
-      await db.order.update({
-        where: { id: existing.id },
-        data: { checkoutToken: null },
-      });
+    if (existing && (existing.paidAt || !['PENDING_PAYMENT', 'PAYMENT_FAILED', 'CANCELLED'].includes(existing.paymentStatus))) {
+      return NextResponse.json({ error: 'Este checkout já foi submetido. Consulte o estado do pagamento.' }, { status: 409 });
     }
 
-    const payload = {
+    const contactPayload = {
       email: data.email,
       firstName: data.firstName,
       lastName: data.lastName,
@@ -118,49 +132,52 @@ export async function POST(req: NextRequest) {
       address2: data.address2 || null,
       city: data.city,
       postalCode: data.postalCode,
-      country: totals.country,
       phone: data.phone || null,
+      notes: sanitizeNotes(data.notes) || null,
+    };
+    const payload = {
+      country: totals.country,
       shippingMethod: data.shippingMethod,
       subtotal: totals.subtotal.toFixed(2),
       shipping: totals.shipping.toFixed(2),
-      tax: '0.00', // VAT-inclusive pricing — country/tax engine owns any future VAT breakdown (§44)
+      tax: '0.00', // VAT-inclusive pricing — country/tax engine owns any future VAT breakdown
       discount: totals.discount.toFixed(2),
       total: totals.total.toFixed(2),
       promoCode: totals.promoCode,
       itemsJson: JSON.stringify(totals.lineItems),
       giftWrap: data.giftWrap,
-      notes: sanitizeNotes(data.notes) || null,
       currency: totals.currency,
       pricingHash: totals.pricingHash,
     };
 
-    let order = existing && ['PENDING_PAYMENT', 'PAYMENT_FAILED', 'CANCELLED'].includes(existing.paymentStatus)
-      ? await db.order.update({
-          where: { id: existing.id },
-          data: {
-            ...payload,
-            paymentStatus: 'PENDING_PAYMENT',
-            paymentFailureReason: null,
-          },
-        })
-      : await db.order.create({
-          data: {
-            ...payload,
-            orderNumber: newOrderNumber(),
-            accessToken: newAccessToken(),
-            checkoutToken: data.checkoutToken,
-            status: 'PENDING',
-            paymentStatus: 'PENDING_PAYMENT',
-          },
-        });
+    stage = 'persist_order';
+    let order;
+    if (existing) {
+      // Do not overwrite a payment confirmed concurrently by a webhook/poll.
+      const updated = await db.order.updateMany({
+        where: { id: existing.id, paidAt: null, paymentStatus: { in: ['PENDING_PAYMENT', 'PAYMENT_FAILED', 'CANCELLED'] } },
+        // Omit contact columns for speculative drafts. Copying the earlier
+        // `existing` values would overwrite delivery saved while this request waited.
+        data: { ...payload, ...(!data.draft ? contactPayload : {}), status: 'CHECKOUT_DRAFT', paymentStatus: 'PENDING_PAYMENT', paymentFailureReason: null },
+      });
+      if (updated.count !== 1) return NextResponse.json({ error: 'O estado do pagamento mudou. Consulte o checkout.' }, { status: 409 });
+      order = await db.order.findUniqueOrThrow({ where: { id: existing.id } });
+    } else {
+      order = await db.order.create({ data: {
+        ...payload, ...contactPayload, orderNumber: newOrderNumber(), accessToken: newAccessToken(),
+        checkoutToken: data.checkoutToken, status: 'CHECKOUT_DRAFT', paymentStatus: 'PENDING_PAYMENT',
+      } });
+    }
 
+    stage = 'load_payment';
     // If a stale PaymentIntent exists with a different pricing hash it
     // will be cancelled by /api/payments/create-intent automatically.
     const payment = await db.payment.findUnique({ where: { orderId: order.id } });
 
-    // Explicit marketing consent captured at checkout (§61) — consent is
+    stage = 'consent';
+    // Explicit marketing consent captured at checkout — consent is
     // never inferred from the order submission itself.
-    if (data.marketingConsent) {
+    if (data.marketingConsent && data.email) {
       await db.newsletterSubscriber.upsert({
         where: { email: data.email },
         update: {
@@ -195,7 +212,27 @@ export async function POST(req: NextRequest) {
       { status: existing ? 200 : 201 },
     );
   } catch (error) {
-    console.error('POST /api/checkout/create error', error);
-    return NextResponse.json({ error: 'Failed to create checkout session' }, { status: 500 });
+    const requestId = randomUUID();
+    const details = error as { code?: string; errorCode?: string; name?: string; message?: string; meta?: unknown };
+    const code = details.code ?? details.errorCode ?? 'UNKNOWN_ERROR';
+    const message = details.message ?? (error instanceof Error ? error.message : String(error));
+    const name = details.name ?? (error instanceof Error ? error.name : 'UnknownError');
+    console.error('[checkout/create]', {
+      requestId,
+      stage,
+      code,
+      name,
+      message,
+      meta: details.meta,
+    });
+
+    const publicError = code === 'P2021' || code === 'P2022'
+      ? 'A base de dados de produção precisa de uma atualização. Contacte o suporte com a referência apresentada.'
+      : 'Não foi possível preparar o checkout. Contacte o suporte com a referência apresentada.';
+
+    return NextResponse.json(
+      { error: publicError, errorCode: code, stage, requestId },
+      { status: 500, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
 }

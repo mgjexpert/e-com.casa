@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: false },
   reactStrictMode: false,
+  outputFileTracingIncludes: {
+    "/*": ["./data/catalog/*.json"],
+  },
   images: {
     remotePatterns: [
       {
@@ -15,15 +18,22 @@ const nextConfig: NextConfig = {
         hostname: "www.nuraltainteriores.online",
         pathname: "/pt/**",
       },
-    ],
-  },
-  async rewrites() {
-    return [
       {
-        source: "/pt/:path*",
-        destination: "https://www.nuraltainteriores.online/pt/:path*",
+        protocol: "https",
+        hostname: "raw.githubusercontent.com",
+        pathname: "/nexflowx-hub/nuraltainteriores/main/public/pt/**",
       },
-    ];
+      {
+        protocol: "https",
+        hostname: "media.discordapp.net",
+        pathname: "/attachments/**",
+      },
+      {
+        protocol: "https",
+        hostname: "cdn.discordapp.com",
+        pathname: "/attachments/**",
+      },
+    ],
   },
 };
 

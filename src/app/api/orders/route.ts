@@ -1,11 +1,9 @@
-// ============================================================
-// GET /api/orders?order=EC-…&token=…  (§59, §60)
-// ------------------------------------------------------------
+import { isPlacedOrder } from '@/lib/order-visibility';
+// GET /api/orders?order=EC-…&token=…
 // Secure single-order lookup. The historical email-only listing
 // endpoint was removed: arbitrary order histories can never be
 // enumerated. Access requires the order number plus the random
 // access token issued once at checkout.
-// ============================================================
 
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
@@ -36,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
 
     const order = await db.order.findUnique({ where: { orderNumber } });
-    if (!order || !tokenMatches(order.accessToken, token)) {
+    if (!order || !tokenMatches(order.accessToken, token) || !isPlacedOrder(order)) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 

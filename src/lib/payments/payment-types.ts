@@ -1,16 +1,13 @@
-// ============================================================
 // E-com.casa — Payment domain types
-// ------------------------------------------------------------
 // XPayments is the production payment provider. The browser uses
 // the Stripe-compatible Payment Element; server confirmation comes
 // only from the verified XPayments merchant webhook.
-// ============================================================
 
 export type PaymentProviderName = 'xpayments_stripe';
 
 export type PaymentMethodType =
   | 'card' | 'mb_way' | 'multibanco' | 'bizum' | 'blik' | 'bancontact'
-  | 'apple_pay' | 'google_pay' | 'link' | 'paypal' | 'pix' | 'other';
+  | 'amazon_pay' | 'apple_pay' | 'google_pay' | 'link' | 'paypal' | 'pix' | 'other';
 
 export type PaymentStatus =
   | 'CREATED' | 'REQUIRES_PAYMENT_METHOD' | 'REQUIRES_ACTION' | 'PROCESSING'
@@ -56,6 +53,8 @@ export interface CreatePaymentIntentInput {
   customerCountry: string;
   customerEmail?: string;
   description?: string;
+  /** Explicit Stripe methods for a market-specific checkout. Omit for automatic eligibility. */
+  paymentMethodTypes?: string[];
   metadata?: Record<string, string>;
 }
 

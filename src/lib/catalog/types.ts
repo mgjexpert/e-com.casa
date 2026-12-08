@@ -1,11 +1,8 @@
 import type { ProductOffer } from '../offers/promotion';
-// ============================================================
 // E-com.casa — Catalog domain types
-// ------------------------------------------------------------
 // The storefront UI NEVER talks to Prisma directly for catalogue
 // reads. It consumes these abstractions so supplier snapshots and
 // the future normalized production catalogue share one contract.
-// ============================================================
 
 export type VariantType = 'colour' | 'size' | 'material' | 'pack';
 
@@ -22,6 +19,8 @@ export interface ProductVariant {
   /** Optional per-variant image override */
   image?: string;
   availability?: 'inStock' | 'lowStock' | 'outOfStock';
+  /** Launch/variant stock quantity when tracked. */
+  stock?: number;
   /** Supplier traceability: server/admin data, never a saleability shortcut. */
   sku?: string | null;
   barcode?: string | null;

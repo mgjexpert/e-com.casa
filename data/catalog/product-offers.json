@@ -98,5 +98,15 @@
     "startsAt": "2026-09-12T14:35:50.301540+00:00",
     "endsAt": "2026-09-15T14:35:50.301540+00:00",
     "version": 1
+  },
+  {
+    "productSlug": "nuralta-painel-ripado-decorativo",
+    "slug": "nuralta-painel-ripado",
+    "enabled": true,
+    "discountPct": null,
+    "fixedPriceCents": null,
+    "startsAt": "2026-12-01T00:00:00.000Z",
+    "endsAt": "2027-01-31T23:59:59.000Z",
+    "version": 1
   }
 ]

@@ -1,14 +1,13 @@
 'use client';
 
 import { PainelRipadoOfferPage } from './painel-ripado/page';
-import { NuraltaPainelRipadoOfferPage } from './nuralta/page';
+import { FadoOfferPage } from './fado/page';
+import { FADO_OFFER_SLUG } from '@/lib/offers/route-policy';
 import type { CatalogProduct } from '@/lib/catalog/types';
 import type { OfferConfig, OfferMarketContext } from '@/lib/offers/types';
 
-/** Every offer uses the approved funnel. Only its product/content changes. */
-export function ProductFunnelPage(props: { product: CatalogProduct; offer: OfferConfig; market: OfferMarketContext }) {
-  if (props.offer.slug === 'nuralta-painel-ripado') {
-    return <NuraltaPainelRipadoOfferPage {...props} />;
-  }
+/** Dedicated product families keep their own content and purchase controls. */
+export function ProductFunnelPage(props: { product: CatalogProduct; offer: OfferConfig; market: OfferMarketContext; accessories?: CatalogProduct[] }) {
+  if (props.offer.slug === FADO_OFFER_SLUG) return <FadoOfferPage {...props} />;
   return <PainelRipadoOfferPage {...props} />;
 }

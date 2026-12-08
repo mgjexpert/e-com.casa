@@ -1,13 +1,10 @@
-// ============================================================
 // E-com.casa — XPayments Stripe-compatible provider
-// ------------------------------------------------------------
 // Production payment provider. XPayments owns the Store, gateway
 // routing and Stripe credentials; E-com.casa only holds the
 // XPayments API key and merchant webhook secret.
-// ============================================================
 
 import 'server-only';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { getPaymentConfig, type PaymentConfig } from './payments-config';
 import { normaliseGatewayError, PaymentError, toPaymentError } from './payment-errors';
 import type { CreatePaymentIntentInput, PaymentStatus, ProviderPaymentIntent, StripeLikeIntent, WebhookVerification } from './payment-types';
@@ -36,7 +33,11 @@ function toProviderIntent(intent: StripeLikeIntent): ProviderPaymentIntent {
     amountMinor: Number(intent.amount ?? 0),
     currency: String(intent.currency ?? '').toUpperCase(),
     paymentMethodType: methodType,
-    xpaymentsTransactionId: metadata.nexflowx_transaction_id ?? metadata.xpayments_transaction_id ?? null,
+    xpaymentsTransactionId:
+      metadata.xpay_transaction_id ??
+      metadata.xpayments_transaction_id ??
+      metadata.nexflowx_transaction_id ??
+      null,
     raw: intent,
   };
 }
@@ -85,18 +86,26 @@ export class XPaymentsStripeProvider implements PaymentProvider {
   }
 
   async createPaymentIntent(input: CreatePaymentIntentInput): Promise<ProviderPaymentIntent> {
+    // The Store resolves automatic methods unless a checkout supplies a
+    // market-specific allowlist. payment_method_types and automatic methods
+    // are alternative Stripe PaymentIntent creation modes.
+    const metadata = Object.fromEntries(
+      Object.entries(input.metadata ?? {}).map(([key, value]) => [`metadata[${key}]`, value]),
+    );
     const body = formEncode({
       amount: input.amountMinor,
       currency: input.currency.toLowerCase(),
-      'automatic_payment_methods[enabled]': 'true',
+      ...(input.paymentMethodTypes?.length
+        ? Object.fromEntries(input.paymentMethodTypes.map((method, index) => [`payment_method_types[${index}]`, method]))
+        : { 'automatic_payment_methods[enabled]': 'true' }),
       description: input.description ?? `E-com.casa order ${input.orderNumber}`,
-      ...(input.customerEmail ? { receipt_email: input.customerEmail } : {}),
+      ...(input.customerEmail && input.customerEmail !== 'checkout@e-com.casa' ? { receipt_email: input.customerEmail } : {}),
+      ...metadata,
       'metadata[merchant_reference]': input.orderNumber,
       'metadata[order_number]': input.orderNumber,
       'metadata[customer_country]': input.customerCountry,
       'metadata[store]': 'e-com.casa',
       ...(this.cfg.storeId ? { 'metadata[store_id]': this.cfg.storeId } : {}),
-      ...input.metadata,
     });
     const intent = await this.request<StripeLikeIntent>('POST', '/payment_intents', { body, idempotencyKey: input.idempotencyKey });
     return toProviderIntent(intent);
@@ -104,6 +113,15 @@ export class XPaymentsStripeProvider implements PaymentProvider {
 
   async retrievePaymentIntent(paymentIntentId: string): Promise<ProviderPaymentIntent> {
     return toProviderIntent(await this.request<StripeLikeIntent>('GET', `/payment_intents/${encodeURIComponent(paymentIntentId)}`));
+  }
+
+  async updateTrackingMetadata(paymentIntentId: string, metadata: Record<string, string>): Promise<ProviderPaymentIntent> {
+    const body = formEncode(Object.fromEntries(Object.entries(metadata).sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => [`metadata[${key}]`, value])));
+    const digest = createHash('sha256').update(body).digest('hex');
+    return toProviderIntent(await this.request<StripeLikeIntent>('POST', `/payment_intents/${encodeURIComponent(paymentIntentId)}`, {
+      body, idempotencyKey: `tracking:${paymentIntentId}:${digest}`,
+    }));
   }
 
   async cancelPaymentIntent(paymentIntentId: string): Promise<ProviderPaymentIntent> {
@@ -124,8 +142,13 @@ export class XPaymentsStripeProvider implements PaymentProvider {
 
   verifyWebhook(rawBody: string, headers: Record<string, string | undefined>): WebhookVerification {
     if (!this.cfg.webhookSecret) return { ok: false, reason: 'webhook secret not configured' };
-    const signature = headers['x-nexflowx-signature'] ?? headers['X-Nexflowx-Signature'] ?? undefined;
-    if (!signature) return { ok: false, reason: 'missing x-nexflowx-signature header' };
+    const signature =
+      headers['x-nexflowx-signature'] ??
+      headers['X-Nexflowx-Signature'] ??
+      headers['x-xpay-signature'] ??
+      headers['X-Xpay-Signature'] ??
+      undefined;
+    if (!signature) return { ok: false, reason: 'missing webhook signature header' };
     const expected = createHmac('sha256', this.cfg.webhookSecret).update(rawBody, 'utf8').digest('hex');
     const supplied = signature.trim().toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(supplied)) return { ok: false, reason: 'invalid signature format' };

@@ -17,7 +17,7 @@ export type LegalPage = {
 };
 
 export const LEGAL_PAGES: LegalPage[] = [
-  // ---------------------------------------------------------------- ENVIO
+  // ENVIO
   {
     id: "envio",
     title: "Envio e entregas",
@@ -26,13 +26,13 @@ export const LEGAL_PAGES: LegalPage[] = [
     blocks: [
       {
         kind: "p",
-        text: "Esta página explica como preparamos, expedimos e entregamos as suas encomendas de painéis ripados decorativos Nuralta, bem como os prazos previstos e os centros logísticos utilizados.",
+        text: "Esta página explica como preparamos, expedimos e entregamos as suas encomendas de painéis ripados decorativos E-com.casa, bem como os prazos previstos e os centros logísticos utilizados.",
       },
       { kind: "h3", text: "Prazos de entrega" },
       {
         kind: "ul",
         items: [
-          "Portugal Continental: 3 a 7 dias úteis após confirmação do pagamento.",
+          "Portugal Continental: 2 a 4 dias úteis após confirmação do pagamento.",
           "Portugal Insular (Madeira e Açores): 5 a 10 dias úteis, sujeito a transporte marítimo.",
           "Espanha e restante União Europeia: 5 a 12 dias úteis, consoante o destino.",
           "Os prazos contam-se em dias úteis e iniciam-se após confirmação do pagamento e do stock.",
@@ -83,11 +83,11 @@ export const LEGAL_PAGES: LegalPage[] = [
       {
         kind: "external",
         label: "Contactar o apoio sobre entregas",
-        href: "mailto:suporte@nuraltainteriores.online",
+        href: "mailto:suporte@e-com.casa",
       },
     ],
   },
-  // -------------------------------------------------------- TROCA E DEVOLUÇÃO
+  // TROCA E DEVOLUÇÃO
   {
     id: "troca-devolucao",
     title: "Troca e devolução",
@@ -154,11 +154,11 @@ export const LEGAL_PAGES: LegalPage[] = [
       {
         kind: "external",
         label: "Iniciar uma devolução",
-        href: "mailto:suporte@nuraltainteriores.online",
+        href: "mailto:suporte@e-com.casa",
       },
     ],
   },
-  // ------------------------------------------------------------ PRIVACIDADE
+  // PRIVACIDADE
   {
     id: "privacidade",
     title: "Política de privacidade",
@@ -167,12 +167,12 @@ export const LEGAL_PAGES: LegalPage[] = [
     blocks: [
       {
         kind: "p",
-        text: "A Nuralta Interiores respeita a privacidade dos seus clientes e cumpre o Regulamento Geral de Proteção de Dados (RGPD — Regulamento (UE) 2016/679) e a legislação nacional aplicável.",
+        text: "A E-com.casa respeita a privacidade dos seus clientes e cumpre o Regulamento Geral de Proteção de Dados (RGPD — Regulamento (UE) 2016/679) e a legislação nacional aplicável.",
       },
       { kind: "h3", text: "Responsável pelo tratamento" },
       {
         kind: "p",
-        text: "O responsável pelo tratamento dos dados pessoais é a MGJ EXPERT LTD, titular da marca Nuralta Interiores, operada comercialmente através da E-com.casa. Os contactos do responsável encontram-se na página «Dados da empresa».",
+        text: "O responsável pelo tratamento dos dados pessoais é a MGJ EXPERT LTD, operadora da E-com.casa. Os contactos do responsável encontram-se na página «Dados da empresa».",
       },
       { kind: "h3", text: "Dados recolhidos" },
       {
@@ -233,25 +233,25 @@ export const LEGAL_PAGES: LegalPage[] = [
       {
         kind: "external",
         label: "Exercer os seus direitos por e-mail",
-        href: "mailto:suporte@nuraltainteriores.online",
+        href: "mailto:suporte@e-com.casa",
       },
     ],
   },
-  // ----------------------------------------------------------- TERMOS DE USO
+  // TERMOS DE USO
   {
     id: "termos",
-    title: "Termos e condições de uso",
+    title: "Termos e condições",
     subtitle: "Condições gerais de utilização e venda",
-    updated: "Atualizado em janeiro de 2026",
+    updated: "Atualizado em setembro de 2026",
     blocks: [
       {
         kind: "p",
-        text: "Os presentes termos e condições regulam a utilização do site nuraltainteriores.online e a compra de produtos nele disponibilizados. Ao usar o site, aceita ficar vinculado a estas condições.",
+        text: "Os presentes termos e condições regulam a utilização desta página e a compra dos produtos nela disponibilizados. Ao utilizar a página ou concluir uma encomenda, aceita ficar vinculado a estas condições.",
       },
       { kind: "h3", text: "Identidade do operador" },
       {
         kind: "p",
-        text: "A marca Nuralta Interiores é operada comercialmente pela E-com.casa, propriedade da MGJ EXPERT LTD, registada em England and Wales com o n.º de empresa 17422467. A identificação completa consta na página «Dados da empresa».",
+        text: "A E-com.casa é operada pela MGJ EXPERT LTD, registada em Inglaterra e País de Gales com o n.º de empresa 17422467. A identificação completa consta na página «Dados da empresa».",
       },
       { kind: "h3", text: "Produtos e preços" },
       {
@@ -276,26 +276,26 @@ export const LEGAL_PAGES: LegalPage[] = [
       { kind: "h3", text: "Garantia" },
       {
         kind: "p",
-        text: "Os painéis beneficiam de uma garantia de 1 ano contra defeitos de fabrico, nos termos legais. A garantia não cobre danos decorrentes de instalação incorreta, humidade, uso impróprio ou desgaste normal.",
+        text: "Os bens móveis novos beneficiam do prazo legal de garantia de três anos, sem prejuízo dos restantes direitos do consumidor. A garantia não cobre danos decorrentes de instalação incorreta, humidade, utilização imprópria ou desgaste normal.",
       },
       { kind: "h3", text: "Propriedade intelectual" },
       {
         kind: "p",
-        text: "Todos os conteúdos do site (textos, imagens, vídeos, logótipos, design) são da titularidade da Nuralta Interiores ou licenciados pelos respetivos titulares. É proibida a reprodução sem autorização prévia e por escrito.",
+        text: "Todos os conteúdos do site (textos, imagens, vídeos, logótipos, design) são da titularidade da E-com.casa ou licenciados pelos respetivos titulares. É proibida a reprodução sem autorização prévia e por escrito.",
       },
       { kind: "h3", text: "Lei aplicável e resolução de litígios" },
       {
         kind: "p",
-        text: "As presentes condições regem-se pela lei portuguesa e, subsidiariamente, pela lei aplicável ao consumidor no seu país de residência. Em caso de litígio, poderá recorrer à plataforma europeia de resolução de litígios em linha e ao Livro de Reclamações.",
+        text: "As presentes condições regem-se pela lei portuguesa e, subsidiariamente, pela lei aplicável ao consumidor no seu país de residência. Em caso de litígio, poderá recorrer ao Livro de Reclamações e à entidade de resolução alternativa de litígios de consumo competente.",
       },
       {
         kind: "external",
-        label: "Plataforma europeia de resolução de litígios",
-        href: "https://ec.europa.eu/consumers/odr/",
+        label: "Resolução Alternativa de Litígios de Consumo (ASAE)",
+        href: "https://www.asae.gov.pt/perguntas-frequentes1/area-economica/resolucao-alternativa-de-litigios-de-consumo.aspx",
       },
     ],
   },
-  // ---------------------------------------------------------------- CONTACTO
+  // CONTACTO
   {
     id: "contacto",
     title: "Contacto",
@@ -308,8 +308,8 @@ export const LEGAL_PAGES: LegalPage[] = [
       { kind: "h3", text: "E-mail" },
       {
         kind: "external",
-        label: "suporte@nuraltainteriores.online",
-        href: "mailto:suporte@nuraltainteriores.online",
+        label: "suporte@e-com.casa",
+        href: "mailto:suporte@e-com.casa",
       },
       { kind: "h3", text: "Telefone" },
       {
@@ -321,7 +321,7 @@ export const LEGAL_PAGES: LegalPage[] = [
       {
         kind: "address",
         lines: [
-          "Nuralta Interiores",
+          "E-com.casa",
           "Rua do Pinhal Novo, 84, Armazém 3",
           "4470-640 Maia · Portugal",
         ],
@@ -333,7 +333,7 @@ export const LEGAL_PAGES: LegalPage[] = [
       },
     ],
   },
-  // -------------------------------------------------------- DADOS DA EMPRESA
+  // DADOS DA EMPRESA
   {
     id: "dados-empresa",
     title: "Dados da empresa",
@@ -342,13 +342,13 @@ export const LEGAL_PAGES: LegalPage[] = [
     blocks: [
       {
         kind: "p",
-        text: "A Nuralta Interiores é uma marca comercial operada por E-com.casa, propriedade da MGJ EXPERT LTD, registada em England and Wales. A identificação completa das entidades envolvidas na exploração da marca é apresentada abaixo.",
+        text: "A E-com.casa é uma marca comercial operada pela MGJ EXPERT LTD, registada em Inglaterra e País de Gales. A identificação completa da entidade responsável é apresentada abaixo.",
       },
       { kind: "h3", text: "Marca comercial" },
       {
         kind: "address",
         lines: [
-          "Nuralta Interiores",
+          "E-com.casa",
           "Rua do Pinhal Novo, 84, Armazém 3",
           "4470-640 Maia · Portugal",
           "NIF 517 946 327",
@@ -357,7 +357,7 @@ export const LEGAL_PAGES: LegalPage[] = [
       { kind: "h3", text: "Operador comercial" },
       {
         kind: "p",
-        text: "E-com.casa — operador comercial da marca Nuralta Interiores.",
+        text: "E-com.casa — operador comercial.",
       },
       { kind: "h3", text: "Entidade proprietária" },
       {
@@ -366,14 +366,14 @@ export const LEGAL_PAGES: LegalPage[] = [
           "MGJ EXPERT LTD",
           "71-75 Shelton Street, Covent Garden",
           "London, WC2H 9JQ, United Kingdom",
-          "N.º de empresa 17422467 (England and Wales)",
+          "N.º de empresa 17422467 (Inglaterra e País de Gales)",
         ],
       },
       { kind: "h3", text: "Contactos" },
       {
         kind: "ul",
         items: [
-          "E-mail: suporte@nuraltainteriores.online",
+          "E-mail: suporte@e-com.casa",
           "Telefone: +351 913 482 761",
         ],
       },
@@ -398,7 +398,7 @@ export const LEGAL_PAGES: LegalPage[] = [
         items: [
           "Livro de Reclamações eletrónico, nos termos da legislação portuguesa.",
           "Centro de Arbitragem de Conflitos de Consumo aplicável à sua zona.",
-          "Plataforma europeia ODR para resolução de litígios em linha.",
+          "Entidade de resolução alternativa de litígios de consumo competente.",
         ],
       },
       {

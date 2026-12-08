@@ -1,5 +1,4 @@
 // Optional XPayments merchant webhook contract.
-// ------------------------------------------------------------
 // The E-com.casa checkout does NOT depend on this route: pending
 // orders are reconciled server-to-server through the PaymentIntent
 // API. If XPayments provides a merchant callback secret, this route
@@ -11,6 +10,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { db } from '@/lib/db';
 import { getPaymentConfig } from '@/lib/payments/payments-config';
 import { applyProviderIntent } from '@/lib/payments/reconcile-payment';
+import { getPaymentProvider } from '@/lib/payments/xpayments-provider';
 import { toMinorUnit } from '@/lib/payments/amounts';
 import type { PaymentStatus, ProviderPaymentIntent } from '@/lib/payments/payment-types';
 
@@ -36,7 +36,7 @@ function verify(rawBody: string, signature: string | null, secret: string | null
 }
 
 function idFor(event: XPaymentsEvent): string {
-  return [event.transaction_id ?? 'unknown', event.event ?? 'unknown', event.timestamp ?? ''].join(':');
+  return [event.transaction_id ?? event.reference ?? 'unknown', event.event ?? event.status ?? 'unknown', event.timestamp ?? ''].join(':');
 }
 
 function mapStatus(event: XPaymentsEvent): PaymentStatus | null {
@@ -59,7 +59,10 @@ export async function POST(req: NextRequest) {
   if (!cfg.webhookSecret) {
     return NextResponse.json({ error: 'Merchant webhook not configured' }, { status: 404 });
   }
-  if (!verify(rawBody, req.headers.get('x-nexflowx-signature'), cfg.webhookSecret)) {
+  const signature =
+    req.headers.get('x-nexflowx-signature') ??
+    req.headers.get('x-xpay-signature');
+  if (!verify(rawBody, signature, cfg.webhookSecret)) {
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
@@ -67,9 +70,12 @@ export async function POST(req: NextRequest) {
   try { event = JSON.parse(rawBody) as XPaymentsEvent; }
   catch { return NextResponse.json({ error: 'Invalid payload' }, { status: 400 }); }
 
-  const transactionId = String(event.transaction_id ?? '');
-  const eventType = String(event.event ?? '');
-  if (!transactionId || !eventType) return NextResponse.json({ error: 'Invalid event' }, { status: 400 });
+  const transactionId = String(event.transaction_id ?? '').trim();
+  const reference = String(event.reference ?? '').trim();
+  const eventType = String(event.event ?? (event.status ? `payment_intent.${event.status}` : '')).trim();
+  if ((!transactionId && !reference) || !eventType) {
+    return NextResponse.json({ error: 'Invalid event' }, { status: 400 });
+  }
 
   const providerStatus = mapStatus(event);
   if (!providerStatus) return NextResponse.json({ received: true, ignored: eventType });
@@ -77,16 +83,69 @@ export async function POST(req: NextRequest) {
   const eventId = idFor(event);
   try {
     await db.webhookEvent.create({ data: { id: eventId, provider: 'xpayments_stripe', type: eventType, payloadJson: rawBody.slice(0, 20_000) } });
-  } catch {
-    return NextResponse.json({ received: true, duplicate: true });
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P2002') {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+    return NextResponse.json({ error: 'Event storage unavailable' }, { status: 500 });
   }
 
   try {
-    const payment = await db.payment.findFirst({
-      where: { providerAccount: transactionId },
+    // A successful gateway callback can be the first place where the SC-…
+    // transaction id appears. The locally-created Payment is keyed by pi_…
+    // and may still have providerAccount=null, so transaction-id-only lookup
+    // loses a real captured sale. XPayments reference can identify either the
+    // PaymentIntent or our merchant order number; accept all verified forms.
+    const identifiers = Array.from(new Set([transactionId, reference].filter(Boolean)));
+    let payment = await db.payment.findFirst({
+      where: {
+        OR: [
+          ...identifiers.map(value => ({ providerAccount: value })),
+          ...identifiers.map(value => ({ paymentIntentId: value })),
+          ...identifiers.map(value => ({ order: { orderNumber: value } })),
+        ],
+      },
       include: { order: true },
     });
-    if (!payment) return NextResponse.json({ received: true, unknownTransaction: true });
+    let storedIntent: ProviderPaymentIntent | null = null;
+
+    // Some callbacks use SC-… for both transaction_id and reference. If the
+    // creation response did not yet expose that id, inspect a small bounded
+    // set of recent open intents and match the provider's own metadata. Never
+    // guess by amount alone: two buyers can legitimately pay the same total.
+    if (!payment && transactionId) {
+      const candidates = await db.payment.findMany({
+        where: {
+          provider: 'xpayments_stripe',
+          order: {
+            paymentStatus: { in: ['PENDING_PAYMENT', 'PAYMENT_PROCESSING'] },
+            createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60_000) },
+          },
+        },
+        include: { order: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      });
+      for (const candidate of candidates) {
+        let intent: ProviderPaymentIntent;
+        try {
+          intent = await getPaymentProvider().retrievePaymentIntent(candidate.paymentIntentId);
+        } catch {
+          continue;
+        }
+        if (intent.xpaymentsTransactionId !== transactionId) continue;
+        payment = candidate;
+        storedIntent = intent;
+        break;
+      }
+    }
+    // The callback may beat local payment persistence; allow provider retry.
+    if (!payment) throw new Error('Payment not yet available');
+
+    // Merchant callbacks do not include Stripe metadata. Read the existing
+    // intent before applying success, so attribution survives browser closure.
+    storedIntent ??= await getPaymentProvider().retrievePaymentIntent(payment.paymentIntentId);
+    if (storedIntent.id !== payment.paymentIntentId) throw new Error('PaymentIntent mismatch');
 
     const amountMinor =
       typeof event.amount === 'number' && Number.isInteger(event.amount) && event.amount >= 0
@@ -100,7 +159,8 @@ export async function POST(req: NextRequest) {
       amountMinor,
       currency: String(event.currency ?? payment.order.currency).toUpperCase(),
       paymentMethodType: event.method ?? payment.paymentMethodType ?? null,
-      xpaymentsTransactionId: transactionId,
+      xpaymentsTransactionId: transactionId || payment.providerAccount,
+      raw: storedIntent.raw,
     };
 
     const timestamp = event.timestamp ? new Date(event.timestamp) : undefined;
@@ -110,7 +170,7 @@ export async function POST(req: NextRequest) {
       paidAt,
       eventId,
       paymentMethodType: event.method ?? null,
-      xpaymentsTransactionId: transactionId,
+      xpaymentsTransactionId: transactionId || payment.providerAccount,
     });
 
     return NextResponse.json({ received: true, applied: result.paymentStatus });

@@ -1,13 +1,8 @@
-// ============================================================
-// E-com.casa — XPayments payment configuration (SERVER ONLY)
-// ------------------------------------------------------------
-// Exact names for the XPayments Stripe-compatible LIVE contract.
+// E-com.casa — XPAY Expert payment configuration (SERVER ONLY)
+// Exact names for the XPAY Expert Stripe-compatible LIVE S2S contract.
 // Secrets are server-only and are never returned to the browser.
-//
-// Merchant webhook verification is optional: when no merchant
-// callback secret is configured, pending orders are reconciled by
-// authenticated server-to-server PaymentIntent retrieval.
-// ============================================================
+// Pending orders are also reconciled by authenticated server-to-server
+// PaymentIntent retrieval when webhooks are delayed.
 
 import 'server-only';
 
@@ -31,7 +26,7 @@ export function getPaymentConfig(): PaymentConfig {
     environment,
     apiBaseUrl:
       process.env.XPAYMENTS_STRIPE_BASE_URL?.trim() ||
-      'https://api.xpayments.digital/api/stripe/v1',
+      'https://api.xpay.expert/api/stripe/v1',
     secretKey: process.env.XPAYMENTS_API_KEY?.trim() || null,
     webhookSecret: process.env.XPAYMENTS_WEBHOOK_SECRET?.trim() || null,
     storeId: process.env.XPAYMENTS_STORE_ID?.trim() || null,
@@ -74,8 +69,7 @@ export function validatePaymentConfig(): PaymentConfigIssue[] {
     issues.push({ field: 'NEXT_PUBLIC_XPAYMENTS_STRIPE_PUBLISHABLE_KEY', problem: 'expected pk_live_ for LIVE environment' });
   }
 
-  // XPAYMENTS_WEBHOOK_SECRET is deliberately not required. If present,
-  // /api/webhooks/xpayments remains available as an additional push path;
-  // if absent, /api/payments/status securely reconciles with XPayments.
+  // XPAYMENTS_WEBHOOK_SECRET is required for push webhooks (/api/payments/webhook
+  // and /api/webhooks/xpayments); /api/payments/status also reconciles S2S with XPAY.
   return issues;
 }

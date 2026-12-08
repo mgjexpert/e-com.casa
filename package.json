@@ -1,6 +1,6 @@
 {
-  "name": "nextjs_tailwind_shadcn_ts",
-  "version": "0.3.0",
+  "name": "e-com-casa",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
@@ -16,8 +16,12 @@
     "db:reset": "prisma migrate reset",
     "db:seed": "bun prisma/seed.ts",
     "catalog:bootstrap": "bun prisma/seed.ts",
-    "catalog:offers:verify": "bun scripts/catalog-partners/verify-offers.ts",
-    "test:catalog": "bun test tests/catalog-inventory.test.ts && bun test tests/catalog-payment.test.ts && bun test tests/commerce-policy.test.ts && bun test tests/product-offers.test.ts && bun test tests/offer-funnel-template.test.ts"
+    "catalog:import:storefront": "node scripts/catalog/import-storefront.mjs",
+    "offers:verify": "bun scripts/offers/verify-offers.ts",
+    "test:checkout": "node --test tests/checkout-drafts.test.mjs tests/checkout-ux.test.mjs",
+    "test:payments": "node --test tests/xpayments-provider.test.mjs tests/stripe-elements.test.mjs tests/payment-element.test.mjs tests/payment-session.test.mjs tests/express-checkout.test.mjs tests/offer-payment-preparation.test.mjs tests/offer-payment-entry.test.mjs",
+    "test:attribution": "node --test tests/attribution.test.mjs",
+    "test:catalog": "bun test tests/catalog-inventory.test.ts && bun test tests/catalog-payment.test.ts && bun test tests/commerce-policy.test.ts && bun test tests/product-offers.test.ts && bun test tests/offer-funnel-template.test.ts && bun test tests/catalog-resilience.test.ts && bun test tests/offer-resilience.test.ts && bun test tests/nuralta-media.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -66,10 +70,8 @@
     "input-otp": "^1.4.2",
     "lucide-react": "^0.525.0",
     "next": "^16.1.1",
-    "next-auth": "^4.24.11",
     "next-intl": "^4.3.4",
     "next-themes": "^0.4.6",
-    "pg": "^8.23.0",
     "prisma": "^6.11.1",
     "react": "^19.0.0",
     "react-day-picker": "^9.8.0",
@@ -94,7 +96,6 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "bun-types": "^1.3.4",
-    "cheerio": "^1.2.0",
     "eslint": "^9",
     "eslint-config-next": "^16.1.1",
     "tailwindcss": "^4",
