@@ -76,15 +76,14 @@ test('explicit blocks and unavailable stock prevent purchase', () => {
   expect(isCatalogProductSaleable({ ...product, stockUnlimited: false, stockKnown: true, stock: 0, availability: 'outOfStock' })).toBe(false);
 });
 
-test('Portugal and Spain are free while other supported destinations use the configured threshold', () => {
-  for (const country of ['PT', 'ES']) {
+test('Standard delivery is free across all supported Europe & UK markets while Express and non-Europe rates stay intact', () => {
+  for (const country of ['PT', 'ES', 'FR', 'DE', 'IT', 'NL', 'GB']) {
+    expect(shippingPrice(country, 1, 'standard')).toBe(0);
     expect(shippingPrice(country, 1)).toBe(0);
-    expect(shippingPrice(country, 1, 'express')).toBe(0);
+    expect(shippingPrice(country, 1, 'express')).toBe(9.9);
   }
-  expect(shippingPrice('FR', 50)).toBe(4.9);
-  expect(shippingPrice('FR', 50.01)).toBe(0);
-  expect(shippingPrice('FR', 49.99)).toBe(4.9);
   expect(shippingPrice('US', 100)).toBe(4.9);
+  expect(shippingPrice('US', 100, 'express')).toBe(9.9);
 });
 
 test('coupon calculation does not stack on an already discounted line', () => {

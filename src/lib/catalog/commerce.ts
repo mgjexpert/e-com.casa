@@ -24,13 +24,21 @@ export function applyCommerce(product: CatalogProduct, now = Date.now()): Catalo
   if (fixed !== null) cents = fixed;
   else if (percentage !== null) cents = Math.round(base * (100 - percentage) / 100);
 
+  const compareCents = product.comparePrice ? Math.round(Number.parseFloat(product.comparePrice) * 100) : null;
+  const resolvedComparePrice =
+    compareCents !== null && Number.isFinite(compareCents) && compareCents > cents
+      ? product.comparePrice
+      : offer && cents < base
+        ? (base / 100).toFixed(2)
+        : null;
+
   return {
     ...product,
     regularPriceCents: base,
     offerSlug: offer?.slug ?? null,
     priceCents: cents,
     price: (cents / 100).toFixed(2),
-    comparePrice: null,
+    comparePrice: resolvedComparePrice,
     promoDiscountPct: offer ? percentage ?? (fixed !== null && base > 0 ? Math.round((1 - fixed / base) * 100) : null) : null,
     promoEndsAt: offer ? offer.endsAt : null,
     variants: product.variants.map((variant) => {

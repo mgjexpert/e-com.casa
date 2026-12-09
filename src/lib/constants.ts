@@ -24,14 +24,14 @@ export const COUNTRIES: CountryConfig[] = getShipToCountries().map((c) => ({
   market: c.market,
 }));
 
-// Shipping — placeholder configuration, confirmed at logistics setup
-export const FREE_SHIPPING_THRESHOLD = 50.0; // EUR — placeholder
+// Shipping — End-of-Year campaign: Free Standard Shipping across all supported Europe & UK markets
+export const FREE_SHIPPING_THRESHOLD = 0; // EUR — Free Europe standard delivery
 export const SHIPPING_OPTIONS = [
   {
     id: 'standard',
     name: 'Standard delivery',
-    description: '3–5 working days', // EU_STANDARD_DELIVERY_DAYS placeholder
-    price: 4.9,
+    description: '3–5 working days',
+    price: 0,
   },
   {
     id: 'express',

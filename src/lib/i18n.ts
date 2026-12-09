@@ -22,7 +22,7 @@ export const LANGUAGES_UI: { code: Lang; label: string; native: string }[] = [
 
 const EN: Record<string, string> = {
   // Header — announcement bar & utility
-  'ann.freeShipping': 'Free PT & ES delivery · Europe over €50',
+  'ann.freeShipping': 'End-of-Year Sale: 40% OFF · Free Europe Standard Shipping',
   'ann.returns': '14-day easy returns',
   'ann.secure': 'Secure payment methods',
   'ann.newIn': 'New in: Garden Glow collection',
@@ -459,7 +459,7 @@ const EN: Record<string, string> = {
 
 const PT: Record<string, string> = {
   // Header — announcement bar & utility
-  'ann.freeShipping': 'Portes grátis PT e ES · Europa acima de 50 €',
+  'ann.freeShipping': 'Campanha Fim de Ano: 40% OFF · Frete Europa Grátis',
   'ann.returns': 'Devoluções fáceis em 14 dias',
   'ann.secure': 'Métodos de pagamento seguros',
   'ann.newIn': 'Novidade: coleção Garden Glow',
@@ -896,7 +896,7 @@ const PT: Record<string, string> = {
 
 const FR: Record<string, string> = {
   // Header — announcement bar & utility
-  'ann.freeShipping': 'Livraison offerte PT et ES · Europe au-delà de 50 €',
+  'ann.freeShipping': 'Offre Fin d’Année : -40% · Livraison Europe Gratuite',
   'ann.returns': 'Retours faciles sous 14 jours',
   'ann.secure': 'Moyens de paiement sécurisés',
   'ann.newIn': 'Nouveauté : la collection Garden Glow',
@@ -1333,7 +1333,7 @@ const FR: Record<string, string> = {
 
 const DE: Record<string, string> = {
   // Header — announcement bar & utility
-  'ann.freeShipping': 'Gratisversand PT und ES · Europa über 50 €',
+  'ann.freeShipping': 'Jahresend-Aktion: 40% Rabatt · Kostenloser EU-Versand',
   'ann.returns': 'Einfache Rückgabe innerhalb von 14 Tagen',
   'ann.secure': 'Sichere Zahlungsmethoden',
   'ann.newIn': 'Neu: die Kollektion Garden Glow',
@@ -1770,7 +1770,7 @@ const DE: Record<string, string> = {
 
 const ES: Record<string, string> = {
   // Header — announcement bar & utility
-  'ann.freeShipping': 'Envío gratis PT y ES · Europa por encima de 50 €',
+  'ann.freeShipping': 'Campaña Fin de Año: 40% DTO · Envío Europa Gratis',
   'ann.returns': 'Devoluciones fáciles en 14 días',
   'ann.secure': 'Métodos de pago seguros',
   'ann.newIn': 'Novedad: la colección Garden Glow',
@@ -2207,7 +2207,7 @@ const ES: Record<string, string> = {
 
 const IT: Record<string, string> = {
   // Header — announcement bar & utility
-  'ann.freeShipping': 'Spedizione gratuita PT e ES · Europa oltre 50 €',
+  'ann.freeShipping': 'Promo Fine Anno: -40% · Spedizione Europa Gratuita',
   'ann.returns': 'Resi facili entro 14 giorni',
   'ann.secure': 'Metodi di pagamento sicuri',
   'ann.newIn': 'Novità: la collezione Garden Glow',
@@ -2644,7 +2644,7 @@ const IT: Record<string, string> = {
 
 const NL: Record<string, string> = {
   // Header — announcement bar & utility
-  'ann.freeShipping': 'Gratis verzending PT en ES · Europa boven €50',
+  'ann.freeShipping': 'Eindejaarsactie: 40% Korting · Gratis EU-Verzending',
   'ann.returns': 'Eenvoudig retourneren binnen 14 dagen',
   'ann.secure': 'Veilige betaalmethoden',
   'ann.newIn': 'Nieuw: de Garden Glow collectie',

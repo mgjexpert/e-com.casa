@@ -327,7 +327,7 @@ export function PanelConfigurator({ product: initialProduct, offer }: { product:
                     {!selectedSize && <span className="font-sans text-sm font-normal text-[#6f6259]">Desde</span>}{campaignEuro(unitCents)}
                   </strong>
                 </div>
-                <p className="mt-1 text-xs text-[#64594d]">por painel · IVA incluído · Envio gratuito para Portugal e Espanha</p>
+                <p className="mt-1 text-xs text-[#64594d]">por painel · IVA incluído · Envio standard gratuito para toda a Europa</p>
                 <p className="mt-1.5 text-xs text-[#64594d]">{displayedSize.label} · Cobre {displayedSize.areaM2.toLocaleString('pt-PT')} m² por painel</p>
                 <a href="#fabrico-proprio" className="mt-2 block w-fit text-xs font-medium leading-5 text-[#6b481e] underline underline-offset-4">Preço direto da fábrica</a>
               </div>

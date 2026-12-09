@@ -30,10 +30,10 @@ export type PanelSize = {
 };
 
 export const PANEL_SIZES: PanelSize[] = [
-  { key: '0', label: '240 × 60 cm', priceCents: 500, areaM2: 1.44 },
-  { key: '1', label: '260 × 70 cm', priceCents: 900, areaM2: 1.82 },
-  { key: '2', label: '270 × 80 cm', priceCents: 1300, areaM2: 2.16 },
-  { key: '3', label: '270 × 110 cm', priceCents: 1700, areaM2: 2.97, soldOut: true },
+  { key: '0', label: '240 × 60 cm', priceCents: 300, areaM2: 1.44 },
+  { key: '1', label: '260 × 70 cm', priceCents: 540, areaM2: 1.82 },
+  { key: '2', label: '270 × 80 cm', priceCents: 780, areaM2: 2.16 },
+  { key: '3', label: '270 × 110 cm', priceCents: 1020, areaM2: 2.97, soldOut: true },
 ];
 
 export const PANEL_PAYMENT_METHODS = [

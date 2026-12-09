@@ -40,7 +40,9 @@ export default function CartPage() {
   const freeShipping = qualifiesForFreeShipping('PT', subtotal - discount);
   const shippingEstimate = shippingPrice('PT', subtotal - discount);
   const total = Math.max(0, subtotal - discount + shippingEstimate);
-  const progress = Math.min(100, ((subtotal - discount) / FREE_SHIPPING_THRESHOLD) * 100);
+  const progress = FREE_SHIPPING_THRESHOLD > 0
+    ? Math.min(100, ((subtotal - discount) / FREE_SHIPPING_THRESHOLD) * 100)
+    : 100;
 
   useEffect(() => {
     if (lines.length === 0) return;

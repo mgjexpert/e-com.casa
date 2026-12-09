@@ -28,8 +28,8 @@ const SUMMARY = [
   },
   {
     icon: Euro,
-    title: `Free PT & ES · Europe over ${formatPrice(FREE_SHIPPING_THRESHOLD)}`,
-    label: 'Free shipping threshold',
+    title: 'Free Standard Shipping across Europe',
+    label: 'End-of-Year Campaign',
     sub: 'automatically applied at checkout',
   },
   {
@@ -93,7 +93,7 @@ export default function ShippingPage() {
             <Info className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-star" strokeWidth={1.5} />
             <p className="text-[13px] leading-relaxed text-foreground/75">
               <span className="font-medium text-foreground">Delivery conditions.</span>{' '}
-              Delivery is free to Portugal and Spain with no minimum spend, and to other supported European destinations on orders strictly above €50 after discounts. Delivery dates for made-to-order products must be confirmed for your order.
+              During our End-of-Year campaign, standard delivery is free (€0.00) across all supported European and UK destinations with no minimum spend. Express delivery remains available at {formatPrice(SHIPPING_OPTIONS[1].price)}. Delivery dates for made-to-order products must be confirmed for your order.
             </p>
           </div>
         </div>
@@ -214,8 +214,7 @@ export default function ShippingPage() {
               <li className="flex gap-3">
                 <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-olive" aria-hidden="true" />
                 <span>
-                  <strong className="font-semibold text-foreground">Free shipping to Portugal and Spain at any order value.</strong> Other supported European destinations: orders
-                  over {formatPrice(FREE_SHIPPING_THRESHOLD)} — applied automatically at checkout.
+                  <strong className="font-semibold text-foreground">Free standard shipping across all supported Europe &amp; UK destinations</strong> at any order value — applied automatically at checkout (regularly free over €50 outside PT &amp; ES).
                 </span>
               </li>
             </ul>

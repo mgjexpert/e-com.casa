@@ -184,8 +184,10 @@ async function main() {
   if (toCreate.length > 0) {
     await tx.product.createMany({ data: toCreate });
   }
-  for (const data of toUpdate) {
-    await tx.product.update({ where: { sku: data.sku }, data });
+  const UPDATE_CHUNK = 20;
+  for (let offset = 0; offset < toUpdate.length; offset += UPDATE_CHUNK) {
+    const chunk = toUpdate.slice(offset, offset + UPDATE_CHUNK);
+    await Promise.all(chunk.map((data) => tx.product.update({ where: { sku: data.sku }, data })));
   }
   const created = toCreate.length;
   const updated = toUpdate.length;
