@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 const snapshot = JSON.parse(readFileSync('data/catalog/generated-provider-products.json', 'utf8'));
 const storefront = JSON.parse(readFileSync('data/catalog/storefront-products.json', 'utf8'));
 const lighting = JSON.parse(readFileSync('data/catalog/lighting-preview-products.json', 'utf8'));
-const bundledProducts = [...new Map([...snapshot, ...storefront, ...lighting].map(product => [product.sku, product])).values()];
+const euSuppliers = JSON.parse(readFileSync('data/catalog/eu-suppliers-products.json', 'utf8'));
+const bundledProducts = [...new Map([...snapshot, ...storefront, ...lighting, ...euSuppliers].map(product => [product.sku, product])).values()];
 const unlimited = {
   ...snapshot[0],
   supplierKey: null,

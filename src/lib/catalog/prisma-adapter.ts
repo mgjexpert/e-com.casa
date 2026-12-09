@@ -8,6 +8,7 @@ import type {
   ProductVariant,
 } from './types';
 import { mirrorProviderMedia } from './media';
+import { categorySlugsFor } from './category-aliases';
 import { nuraltaCatalogGallery, nuraltaCatalogImage } from './nuralta-media';
 
 function parseVariants(json: string): ProductVariant[] {
@@ -107,7 +108,7 @@ function buildWhere(query: ProductQuery): Record<string, unknown> {
     complianceStatus: { notIn: ['BLOCKED', 'DEMO'] },
   };
 
-  if (query.category) where.categorySlug = query.category;
+  if (query.category) where.categorySlug = { in: categorySlugsFor(query.category) };
   if (query.subcategory) where.subcategorySlugs = { contains: query.subcategory };
   if (query.space) where.spaceSlugs = { contains: query.space };
   if (query.style) where.styleSlugs = { contains: query.style };

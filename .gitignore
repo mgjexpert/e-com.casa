@@ -56,3 +56,6 @@ examples/
 scripts/test-*
 .research-search-cache.json
 research-assets/
+
+# Local scratch
+/scratch/

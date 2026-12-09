@@ -8,6 +8,60 @@
       "image": "/images/offers/fado/living-room.webp",
       "subtitle": "Luz para viver a casa",
       "sortOrder": 1000
+    },
+    {
+      "id": "storefront-garden",
+      "slug": "garden",
+      "name": "Jardim",
+      "type": "shop",
+      "image": "/images/catalog/suppliers/calex-calex-outdoor-party-lights-20m-rgb-remote-control/0.webp",
+      "subtitle": "Exteriores com vida",
+      "sortOrder": 1100
+    },
+    {
+      "id": "storefront-outdoor",
+      "slug": "outdoor",
+      "name": "Exterior",
+      "type": "shop",
+      "image": "/images/catalog/suppliers/calex-calex-smart-outdoor-neon-led-strip-10m-rgb-cct/0.webp",
+      "subtitle": "Terraços, varandas e jardins",
+      "sortOrder": 1101
+    },
+    {
+      "id": "storefront-decoration",
+      "slug": "decoration",
+      "name": "Decoração",
+      "type": "shop",
+      "image": "/images/catalog/suppliers/vibesdelmundo-luisa-crema/0.webp",
+      "subtitle": "Detalhes que dão personalidade",
+      "sortOrder": 1102
+    },
+    {
+      "id": "storefront-organisation",
+      "slug": "organisation",
+      "name": "Organização",
+      "type": "shop",
+      "image": "/images/catalog/suppliers/hannun-outlet-estanteria-triangulos-h3tri60040/0.webp",
+      "subtitle": "Arrumação com estilo",
+      "sortOrder": 1103
+    },
+    {
+      "id": "storefront-interior",
+      "slug": "interior",
+      "name": "Interior",
+      "type": "shop",
+      "image": "/images/catalog/suppliers/vibesdelmundo-chetumal-lounge-chair/0.webp",
+      "subtitle": "Móveis e conforto para a casa",
+      "sortOrder": 1104
+    },
+    {
+      "id": "storefront-lighting",
+      "slug": "lighting",
+      "name": "Iluminação",
+      "type": "shop",
+      "image": "/images/catalog/suppliers/calex-bundle-product-8/0.webp",
+      "subtitle": "Luz para cada ambiente",
+      "sortOrder": 1105
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PrismaClient } from '@prisma/client';
@@ -9,6 +9,9 @@ export function readStorefrontCatalog() {
   const products = [
     ...JSON.parse(readFileSync(path.join(directory, 'storefront-products.json'), 'utf8')),
     ...JSON.parse(readFileSync(path.join(directory, 'lighting-preview-products.json'), 'utf8')),
+    ...(existsSync(path.join(directory, 'eu-suppliers-products.json'))
+      ? JSON.parse(readFileSync(path.join(directory, 'eu-suppliers-products.json'), 'utf8'))
+      : []),
   ];
   const { categories } = JSON.parse(readFileSync(path.join(directory, 'storefront-catalog.json'), 'utf8'));
   if (!Array.isArray(products) || !Array.isArray(categories)) throw new Error('Invalid storefront catalogue');
@@ -51,7 +54,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required to import storefront products. Use --dry-run to validate without a database.');
     const client = new PrismaClient();
     try {
-      const count = await client.$transaction(tx => importStorefrontCatalog(tx));
+      const count = await importStorefrontCatalog(client);
       console.log(`Imported ${count} storefront product(s). Existing stock preserved.`);
     } finally {
       await client.$disconnect();

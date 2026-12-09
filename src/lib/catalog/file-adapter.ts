@@ -9,6 +9,7 @@ import type {
   ProductVariant,
 } from './types';
 import { mirrorProviderMedia } from './media';
+import { categoryMatches } from './category-aliases';
 import { nuraltaCatalogGallery, nuraltaCatalogImage } from './nuralta-media';
 
 type JsonProduct = Omit<CatalogProduct, 'variants'> & { variants?: ProductVariant[] };
@@ -67,15 +68,21 @@ function load(): { products: CatalogProduct[]; categories: CatalogCategory[] } {
       ...readProducts('generated-provider-products.json'),
       ...readProducts('storefront-products.json'),
       ...readProducts('lighting-preview-products.json'),
+      ...readProducts('eu-suppliers-products.json'),
     ].map((product) => [product.sku, product])).values(),
   ];
-  const categories = [...readCategories('generated-provider-catalog.json'), ...readCategories('storefront-catalog.json')];
+  const categories = [
+    ...new Map(
+      [...readCategories('generated-provider-catalog.json'), ...readCategories('storefront-catalog.json')]
+        .map((category) => [`${category.type}:${category.slug}`, category]),
+    ).values(),
+  ];
   cache = { products, categories, loadedAt: Date.now() };
   return { products, categories };
 }
 
 export function matchesCatalogProduct(product: CatalogProduct, query: ProductQuery): boolean {
-  if (query.category && product.categorySlug !== query.category) return false;
+  if (query.category && !categoryMatches(product.categorySlug, query.category)) return false;
   if (query.subcategory && !product.subcategorySlugs.includes(query.subcategory)) return false;
   if (query.space && !product.spaceSlugs.includes(query.space)) return false;
   if (query.style && !product.styleSlugs.includes(query.style)) return false;
